@@ -4894,11 +4894,11 @@
       },
       "surface-card-ivory": {
         "$type": "color",
-        "$value": "{reference.themes.minecraft.panel}"
+        "$value": "{reference.themes.minecraft.inventory}"
       },
       "settings-theme-card-bg": {
         "$type": "color",
-        "$value": "{reference.themes.minecraft.panel}"
+        "$value": "{reference.themes.minecraft.canvas}"
       },
       "chat-input-bg": {
         "$type": "color",
@@ -4906,7 +4906,7 @@
       },
       "msg-user-bg": {
         "$type": "color",
-        "$value": "{reference.themes.minecraft.panel}"
+        "$value": "{reference.themes.minecraft.black}"
       },
       "surface-chip": {
         "$type": "color",
@@ -5006,7 +5006,7 @@
       },
       "settings-section-sublabel": {
         "$type": "color",
-        "$value": "{reference.themes.minecraft.secondary}"
+        "$value": "{reference.themes.minecraft.white}"
       },
       "text-tertiary": {
         "$type": "color",
@@ -5127,6 +5127,58 @@
       "border-shadcn-hsl": {
         "$type": "color",
         "$value": "{reference.themes.minecraft.line-hsl}"
+      },
+      "cmd-palette-bg": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.inventory}"
+      },
+      "cmd-palette-border": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.ink}"
+      },
+      "cmd-palette-item-text": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.ink}"
+      },
+      "cmd-palette-item-meta": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.inventory-muted}"
+      },
+      "cmd-palette-item-icon": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.ink}"
+      },
+      "cmd-palette-item-hover": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.slot}"
+      },
+      "cmd-palette-empty": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.inventory-muted}"
+      },
+      "cmd-palette-tooltip-body": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.inventory-muted}"
+      },
+      "tooltip-bg": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.tooltip}"
+      },
+      "tooltip-text": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.white}"
+      },
+      "msg-user-text": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.white}"
+      },
+      "msg-user-border": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.black}"
+      },
+      "status-success": {
+        "$type": "color",
+        "$value": "{reference.themes.minecraft.green}"
       }
     }
   }

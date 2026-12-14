@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowUp, AudioLines, Check, Clock } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { GameItemIcon } from '@/components/ui/game-item-icon';
 
 interface SendButtonProps {
   disabled: boolean;
@@ -199,7 +200,7 @@ export const SendButton = forwardRef<HTMLButtonElement, SendButtonProps>(functio
           {action === 'save' ? (
             <Check className="h-4 w-4" strokeWidth={2.4} />
           ) : (
-            <CreateAgentSendIcon />
+            <GameItemIcon item="arrow"><CreateAgentSendIcon /></GameItemIcon>
           )}
         </span>
         <span

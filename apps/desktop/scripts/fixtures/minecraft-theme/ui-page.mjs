@@ -11,12 +11,28 @@ export default {
     default: { about: 'Existing Cindy light/dark appearance remains unchanged' },
     ...(prepared ? {
       'minecraft-controls': { about: 'Original Minecraft controls and font in either saved display mode', storage: minecraftStorage },
+      'minecraft-surfaces': { about: 'Actual Tooltip, Popover and Toast keep distinct materials and legible text', storage: minecraftStorage },
       'minecraft-appearance': { about: 'Real appearance picker and retained meme wallpaper thumbnails', storage: minecraftStorage, viewport: { width: 1200, height: 950 } },
     } : {}),
   },
   async check(page, ui) {
     const minecraft = ui.case.startsWith('minecraft');
     await page.evaluate(() => document.fonts.ready);
+    if (ui.case === 'minecraft-surfaces') {
+      // Regression: a single popup rule painted the voice tooltip grey and
+      // nested menus twice. Existing button-only coverage missed these surfaces.
+      // Production portals, smallest input = one open tooltip + popover; e2e tier.
+      const tip = page.locator('[data-appearance-surface="tooltip"]');
+      await tip.waitFor({ state: 'visible' });
+      const style = await tip.evaluate(el => ({
+        color: getComputedStyle(el).color,
+        frame: getComputedStyle(el, '::after').borderImageSource,
+        panel: getComputedStyle(document.querySelector('[data-appearance-surface="popover"]')).backgroundColor,
+      }));
+      if (!style.frame.includes('tooltip-frame') || style.panel === style.color) throw new Error('Tooltip layers or inventory contrast regressed');
+      await ui.capture('surfaces');
+      return;
+    }
     if (ui.case === 'minecraft-appearance') {
       const picker = page.getByRole('combobox', { name: await ui.t('settings.appearance.themeAriaLabel') });
       await picker.click();

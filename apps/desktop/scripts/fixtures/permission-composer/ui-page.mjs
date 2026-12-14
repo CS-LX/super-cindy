@@ -33,7 +33,10 @@ export default {
       const rightSpacing = send.x + send.width / 2 - mic.x - mic.width / 2;
       // Send matches dictation at 30px since 2026-11-18 (DESIGN §14.4 composer send / stop):
       // right centres sit 15 + 8 + 15 = 38px apart, 5px wider than the left pair.
-      assert.ok(Math.abs(leftSpacing - (rightSpacing - 5)) < 0.5, `Button spacing: left=${leftSpacing}, right=${rightSpacing}`);
+      const gameSlots = await page.evaluate(() => document.documentElement.dataset.theme === 'minecraft');
+      // The opt-in game appearance uses equally spaced 32px action slots.
+      // Preserve the ordinary composer's existing offset in all other themes.
+      assert.ok(Math.abs(leftSpacing - (rightSpacing - (gameSlots ? 0 : 5))) < 0.5, `Button spacing: left=${leftSpacing}, right=${rightSpacing}`);
     }
     await ui.capture('collapsed');
     if (ui.case !== 'new-task') {

@@ -35,6 +35,7 @@ import { useLocation, useNavigate, useMatch } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
+import { GameItemIcon } from '@/components/ui/game-item-icon';
 import { NavigationCountBadge } from '@/components/sidebar/NavigationCountBadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePluginReviewUpdates } from '@/contexts/PluginReviewUpdatesContext';
@@ -76,7 +77,7 @@ import {
 
 /** 列表行通用样式 —— 各行同款 pill 行。 */
 const ROW_CLASS =
-  'flex h-8 w-full items-center gap-2.5 rounded-full px-3 text-sm font-normal text-[var(--sidebar-nav-text)] transition-colors hover:bg-sidebar-item-hover';
+  'cindy-sidebar-action flex h-8 w-full items-center gap-2.5 rounded-full px-3 text-sm font-normal text-[var(--sidebar-nav-text)] transition-colors hover:bg-sidebar-item-hover';
 /** 命中当前视图（自动任务 / Plugin 与 Skill 管理）时的高亮 —— 与下方会话列表
  *  选中行同款反相胶囊(sidebar-item-active 族;2026-07-21 用户裁决,替代原 chat-input-chip
  *  灰 chip,顶部导航选中态与对话选中样式统一)。hover:bg-sidebar-item-active 抵消
@@ -505,7 +506,7 @@ export function SidebarTopNav({
         aria-current={action.active ? 'page' : undefined}
         aria-description={action.count?.value ? action.count.label : undefined}
       >
-        <Icon
+        <GameItemIcon item={id === 'automations' ? 'clock' : 'redstone'}><Icon
           size={15}
           strokeWidth={1.8}
           className={cn(
@@ -515,7 +516,7 @@ export function SidebarTopNav({
               ? 'text-sidebar-item-active-foreground'
               : 'text-[var(--sidebar-nav-text)]',
           )}
-        />
+        /></GameItemIcon>
         <span className="leading-none">{action.label}</span>
         {action.showDot && <AttentionDot size={6} tone={action.dotTone} className="ml-auto mr-0.5" />}
         <EntryCountBadge count={action.count} className="ml-auto" />
@@ -645,11 +646,11 @@ export function SidebarTopNav({
         /* 1. 新建 —— 图标 15/1.8 + meta 灰:与项目行的文件夹图标同规格同色
           (2026-07 用户定稿,对齐 Codex;文字仍用 foreground)。 */
         <button onClick={handleNew} className={ROW_CLASS} aria-label={t('ccAgent.layout.new')}>
-          <CirclePlus
+          <GameItemIcon item="writable_book"><CirclePlus
             size={15}
             strokeWidth={1.8}
             className="shrink-0 text-[var(--sidebar-nav-text)]"
-          />
+          /></GameItemIcon>
           <span className="leading-none">{t('ccAgent.layout.new')}</span>
         </button>
       )}

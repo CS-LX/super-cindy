@@ -11,6 +11,9 @@ import { WallpaperSettingsProvider } from '../../../src/renderer/hooks/useWallpa
 import { DEFAULT_APPEARANCE_SETTINGS } from '../../../src/shared/appearanceSettings';
 import { SendButton } from '../../../src/renderer/components/new-chat/SendButton';
 import { FastModeToggle } from '../../../src/renderer/components/new-chat/FastModeToggle';
+import { Tip } from '../../../src/renderer/components/ui/tooltip';
+import { Toast } from '../../../src/renderer/components/ui/toast/Toast';
+import { Popover, PopoverContent, PopoverTrigger } from '../../../src/renderer/components/ui/popover';
 
 function Controls() {
   const [count, setCount] = useState(0);
@@ -41,9 +44,25 @@ function Controls() {
       <label><input type="checkbox" data-check="native-checkbox" />自动使用</label>
       <div className="flex items-center gap-6"><Switch aria-label="声音" defaultChecked /><Slider aria-label="音量" defaultValue={[65]} className="w-64" /></div>
       <p className="text-14">中文像素字体：你好，世界！ English 0123456789</p>
-      <p className="text-13 text-[var(--text-secondary)]">文字阴影与原版控件；图标保持现有形状。</p>
+      <p className="text-13 text-[var(--text-secondary)]">实际 Cindy 控件；Minecraft 主题独立处理材质、比例和图标。</p>
       <textarea aria-label="代码字体预览" className="font-mono w-full" defaultValue="const world = 'Minecraft';" data-check="code-font" />
     </SettingsCard>
+  </main>;
+}
+
+function Surfaces() {
+  return <main className="flex min-h-screen flex-col items-center gap-12 p-12 pt-24">
+    <Tip text="开始语音输入 · Ctrl + Shift + Space" forceOpen side="top">
+      <Button data-check="tip-trigger">语音输入</Button>
+    </Tip>
+    <Toast item={{ id: 'appearance-preview', variant: 'success', title: '设置已保存', message: '新的外观已应用', duration: 0, createdAt: 0, exiting: false }} />
+    <Popover defaultOpen><PopoverTrigger asChild><Button>选择操作</Button></PopoverTrigger>
+      <PopoverContent side="bottom" onOpenAutoFocus={event => event.preventDefault()}>
+        <p className="mb-3">操作选项</p>
+        <input aria-label="搜索操作" placeholder="搜索操作…" className="mb-3 h-9 w-full px-2" />
+        <Button className="w-full">确认</Button>
+      </PopoverContent>
+    </Popover>
   </main>;
 }
 
@@ -59,5 +78,5 @@ void mountPage({
   },
   render: ({ case: scenario }) => scenario === 'minecraft-appearance'
     ? <WallpaperSettingsProvider desktopBackground={false}><main className="mx-auto max-w-[1080px] p-8"><AppearanceSection /></main></WallpaperSettingsProvider>
-    : <Controls />,
+    : scenario === 'minecraft-surfaces' ? <Surfaces /> : <Controls />,
 });

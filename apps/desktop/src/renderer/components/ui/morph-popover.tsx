@@ -476,7 +476,7 @@ export function MorphPopover({
     if (!mounted || !panel || !wrap) return;
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
 
-    const reduced = prefersReducedMotion();
+    const reduced = prefersReducedMotion() || panel.ownerDocument.documentElement.dataset.theme === 'minecraft';
 
     if (open) {
       settledRef.current = false;
@@ -730,6 +730,7 @@ export function MorphPopover({
             // 停靠侧外显:本组件按请求侧钳高、不做碰撞翻转,选错侧会开成截断/零高,
             // 而 jsdom 无布局引擎测不出几何 —— 暴露出来让调用方的选侧决策可被断言。
             data-morph-side={side}
+            data-appearance-surface="popover"
             // 共享菜单材质:Cindy 主题下 macOS 叠 blur(globals.css),Windows 实色。
             data-menu-surface={endBg === MORPH_MENU_SURFACE ? '' : undefined}
             role="group"

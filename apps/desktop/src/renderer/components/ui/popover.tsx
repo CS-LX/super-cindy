@@ -25,6 +25,7 @@ const PopoverContent = React.forwardRef<
 >(({ className, align = 'center', sideOffset = 4, portalContainer, ...props }, ref) => (
   <PopoverPrimitive.Portal container={portalContainer ?? undefined}>
     <PopoverPrimitive.Content
+      data-appearance-surface="popover"
       ref={ref}
       align={align}
       sideOffset={sideOffset}

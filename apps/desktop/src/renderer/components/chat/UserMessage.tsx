@@ -1385,6 +1385,7 @@ export function UserMessage({
       // querySelector 命中"data-user-msg-id" 空字符串。
       {...(messageClientId ? { 'data-user-msg-id': messageClientId } : {})}
       data-selection-quote-scope=""
+      data-appearance-message="user"
       className={cn(
         'flex w-full',
         orcaCommunication || hookSource || botLetter ? 'justify-start' : 'justify-end',

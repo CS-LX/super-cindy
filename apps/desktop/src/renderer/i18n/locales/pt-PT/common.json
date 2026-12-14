@@ -2430,7 +2430,9 @@
         "saved": "Posição do painel guardada. Reponha a disposição predefinida em Definições → Aspeto.",
         "saveFailed": "Não foi possível guardar as posições dos painéis."
       },
-      "minecraftTheme": "Minecraft"
+      "minecraftTheme": "Minecraft",
+      "minecraftOn": "Ligado",
+      "minecraftOff": "Desligado"
     },
     "notifications": {
       "title": "Notificações",

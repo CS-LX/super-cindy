@@ -88,6 +88,9 @@ const Slider = React.forwardRef<
           if (gesture.current?.id === event.pointerId) cancel();
         }}
       >
+        <span className="cindy-slider-label" aria-hidden="true">
+          {label && `${label}: `}{valueText ?? values.join(' – ')}
+        </span>
         <SliderPrimitives.Track className="cindy-slider-track">
           <SliderPrimitives.Range className="cindy-slider-fill" />
         </SliderPrimitives.Track>

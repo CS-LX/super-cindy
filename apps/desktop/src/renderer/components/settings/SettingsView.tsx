@@ -390,6 +390,7 @@ function SettingsViewContent() {
     <SettingsSearchNavigationContext.Provider value={searchNavigation}>
     <div
       ref={settingsRootRef}
+      data-appearance-surface="settings-screen"
       className="h-full w-full overflow-hidden bg-[var(--settings-bg)]"
       role="main"
       aria-label={t('settings.title')}

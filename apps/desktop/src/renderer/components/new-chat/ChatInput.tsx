@@ -19,6 +19,7 @@ import { isProviderShareAgentDeviceId } from '../../../shared/providerShare';
 import { useNavigate } from 'react-router-dom';
 import { buildLocalSkillPathRoute } from '@/features/skillhub/lib/localRoutes';
 import { Folder, MessageSquarePlus, Mic, TriangleAlert, X } from 'lucide-react';
+import { GameItemIcon } from '@/components/ui/game-item-icon';
 import { useStableTranslation as useTranslation } from '@/hooks/useStableTranslation';
 import type { AgentInputReference } from '@cindy/maker-shared/agent-input-projection';
 import { CINDY_MAKE_ENABLED } from '@cindy/maker-shared/cindy-make-feature';
@@ -10012,6 +10013,7 @@ export function ChatInput({
               />
             )}
             <div
+              data-appearance-surface="hotbar"
               className={cn(
                 // select-none 挂容器而非逐按钮:Chromium 的 user-select:none 只挡
                 // "在元素上起选",从相邻可选区起拖再划入时按钮文字仍会被刷蓝
@@ -11001,7 +11003,7 @@ function VoiceInputButton({
             不硬切。会话内与新建对话框共用(不再按 create-agent 分叉)。 */}
         <span className="grid h-[28px] w-[28px] shrink-0 place-items-center" aria-hidden>
           <span className={cn(iconLayer, !showBars && !showProcessing ? iconShown : iconHidden)}>
-            <Mic size={15} />
+            <GameItemIcon item="goat_horn"><Mic size={15} /></GameItemIcon>
           </span>
           <span className={cn(iconLayer, 'h-4 gap-0.5', showBars ? iconShown : iconHidden)}>
             <ComposerRecordingBars samplesRef={listening ? samplesRef : undefined} />

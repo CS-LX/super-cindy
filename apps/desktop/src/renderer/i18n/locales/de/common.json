@@ -2392,7 +2392,9 @@
         "saved": "Panelposition gespeichert. Das Standardlayout kannst du unter Einstellungen → Darstellung wiederherstellen.",
         "saveFailed": "Panel-Positionen konnten nicht gespeichert werden."
       },
-      "minecraftTheme": "Minecraft"
+      "minecraftTheme": "Minecraft",
+      "minecraftOn": "An",
+      "minecraftOff": "Aus"
     },
     "notifications": {
       "title": "Benachrichtigungen",

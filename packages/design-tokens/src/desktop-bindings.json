@@ -3506,7 +3506,20 @@
         "text-primary-hsl": "themes.minecraft.text-primary-hsl",
         "text-tertiary-hsl": "themes.minecraft.text-tertiary-hsl",
         "border-default-hsl": "themes.minecraft.border-default-hsl",
-        "border-shadcn-hsl": "themes.minecraft.border-shadcn-hsl"
+        "border-shadcn-hsl": "themes.minecraft.border-shadcn-hsl",
+        "cmd-palette-bg": "themes.minecraft.cmd-palette-bg",
+        "cmd-palette-border": "themes.minecraft.cmd-palette-border",
+        "cmd-palette-item-text": "themes.minecraft.cmd-palette-item-text",
+        "cmd-palette-item-meta": "themes.minecraft.cmd-palette-item-meta",
+        "cmd-palette-item-icon": "themes.minecraft.cmd-palette-item-icon",
+        "cmd-palette-item-hover": "themes.minecraft.cmd-palette-item-hover",
+        "cmd-palette-empty": "themes.minecraft.cmd-palette-empty",
+        "cmd-palette-tooltip-body": "themes.minecraft.cmd-palette-tooltip-body",
+        "tooltip-bg": "themes.minecraft.tooltip-bg",
+        "tooltip-text": "themes.minecraft.tooltip-text",
+        "msg-user-text": "themes.minecraft.msg-user-text",
+        "msg-user-border": "themes.minecraft.msg-user-border",
+        "status-success": "themes.minecraft.status-success"
       },
       "type": "dark",
       "retained": {}

@@ -5,6 +5,7 @@
  */
 import * as React from 'react';
 import * as SwitchPrimitives from '@radix-ui/react-switch';
+import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
 import './switch.css';
@@ -50,6 +51,7 @@ const Switch = React.forwardRef<
     },
     ref,
   ) => {
+    const { t } = useTranslation();
     const thumbRef = React.useRef<HTMLSpanElement>(null);
     const gesture = React.useRef<Gesture | null>(null);
     const suppressPointerClick = React.useRef<(() => void) | null>(null);
@@ -143,6 +145,9 @@ const Switch = React.forwardRef<
         }}
         onPointerDown={(event) => {
           onPointerDown?.(event);
+          // The Minecraft appearance presents a cycle button, with Radix still
+          // owning its accessible switch state and keyboard/form behavior.
+          if (event.currentTarget.ownerDocument.documentElement.dataset.theme === 'minecraft') return;
           if (
             event.defaultPrevented ||
             disabled ||
@@ -245,6 +250,10 @@ const Switch = React.forwardRef<
             'data-[state=checked]:bg-[var(--switch-thumb-on)] data-[state=unchecked]:bg-[var(--switch-thumb-off)]',
           )}
         />
+        <span className="cindy-switch-label" aria-hidden="true">
+          <span className="cindy-switch-on">{t('settings.appearance.minecraftOn')}</span>
+          <span className="cindy-switch-off">{t('settings.appearance.minecraftOff')}</span>
+        </span>
       </SwitchPrimitives.Root>
     );
   },

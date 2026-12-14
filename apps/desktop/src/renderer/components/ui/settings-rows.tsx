@@ -61,7 +61,7 @@ export function SettingsPageHeader({ title, titleId, description, action, adornm
   /** 标题后的小标记，如 Beta。 */
   adornment?: ReactNode;
 } & PageBack) {
-  return <div className="flex items-center justify-between gap-3">
+  return <div className="cindy-settings-heading flex items-center justify-between gap-3">
     <div className="flex min-w-0 items-center gap-2">
       {onBack && <button {...backProps} type="button" onClick={onBack} aria-label={backLabel}
         className="flex size-8 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors enabled:hover:bg-[var(--surface-chip)] enabled:hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-soft)]">
@@ -119,7 +119,7 @@ export function SettingsSection({ title, titleId, count, description, action, ca
 
 export function SettingsCard({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   const drawer = useContext(DrawerScope);
-  return <div data-appearance-surface="panel" className={cn(drawer ? DRAWER_CARD : PAGE_CARD, className)} {...rest} />;
+  return <div data-appearance-surface="settings-group" className={cn(drawer ? DRAWER_CARD : PAGE_CARD, className)} {...rest} />;
 }
 
 export interface SettingsRowProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'title' | 'value'> {
@@ -161,7 +161,7 @@ export function SettingsRow({ lead, title, tag, hint, value, chevron, trailing, 
     </span>)}
   </>;
   const classes = cn(
-    'flex w-full items-center gap-3 px-4 text-left', drawer ? SETTINGS_DIVIDER : PAGE_DIVIDER,
+    'cindy-settings-row flex w-full items-center gap-3 px-4 text-left', drawer ? SETTINGS_DIVIDER : PAGE_DIVIDER,
     media ? 'min-h-[52px] py-2' : drawer || flush ? 'min-h-12 py-3' : 'py-4',
     flush && 'px-0 [&:not(:first-child)]:before:inset-x-0',
     wrap && 'flex-wrap gap-y-2.5',
@@ -177,7 +177,7 @@ export function SettingsRow({ lead, title, tag, hint, value, chevron, trailing, 
 /** 卡片里放不进「名称 + 控件」一行的内容（滑块、字体选择、预览）：同样的内边距和行间分割线。 */
 export function SettingsBlock({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   const drawer = useContext(DrawerScope);
-  return <div className={cn('px-4 py-4', drawer ? SETTINGS_DIVIDER : PAGE_DIVIDER, className)} {...rest} />;
+  return <div className={cn('cindy-settings-block px-4 py-4', drawer ? SETTINGS_DIVIDER : PAGE_DIVIDER, className)} {...rest} />;
 }
 
 /**

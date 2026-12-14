@@ -106,6 +106,7 @@ export function Toast({ item, message }: ToastProps) {
       ref={panelRef}
       style={WINDOW_NO_DRAG_STYLE}
       role={meta.role}
+      data-appearance-surface="toast"
       aria-live={meta.ariaLive}
       data-state={item.exiting ? 'exiting' : 'entering'}
       // Hover and keyboard focus independently pause the remaining duration.

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { GameItemIcon, type GameItem } from '@/components/ui/game-item-icon';
 import { TAB_LABEL_KEY, type SettingsTab, type VisibleSettingsTab } from '@/lib/tabLabels';
 import { SettingsSearchBox } from './SettingsSearchBox';
 import type { SettingsSearchDocument } from './settingsSearchCatalog';
@@ -88,6 +89,15 @@ const TAB_ICON: Record<VisibleSettingsTab, SettingsNavIcon> = {
   storage: Database,
 };
 
+const TAB_GAME_ITEM: Record<VisibleSettingsTab, GameItem> = {
+  general: 'comparator', appearance: 'painting', billing: 'gold_ingot', usage: 'clock',
+  personalization: 'name_tag', providers: 'diamond', 'model-groups': 'amethyst_shard',
+  'voice-input': 'goat_horn', shortcuts: 'book', 'agent-island': 'compass', import: 'paper',
+  'remote-control': 'ender_pearl', 'shared-tasks': 'writable_book', ghosts: 'redstone',
+  'builtin-tools': 'iron_pickaxe', 'computer-use': 'comparator', 'im-bot': 'feather',
+  help: 'knowledge_book', about: 'book', storage: 'compass',
+};
+
 interface SettingsSidebarNavProps {
   requestedQuery?: string;
   tabIds: readonly VisibleSettingsTab[];
@@ -134,7 +144,7 @@ export function SettingsSidebarNav({
               onClick={() => onSelectTab(tabId)}
               className={cn(NAV_ITEM_CLASS, selected ? NAV_ITEM_ACTIVE_CLASS : NAV_ITEM_IDLE_CLASS)}
             >
-              <Icon
+              <GameItemIcon item={TAB_GAME_ITEM[tabId]}><Icon
                 size={15}
                 strokeWidth={1.8}
                 aria-hidden="true"
@@ -144,7 +154,7 @@ export function SettingsSidebarNav({
                     ? 'text-sidebar-item-active-foreground'
                     : 'text-[var(--settings-menu-text)]',
                 )}
-              />
+              /></GameItemIcon>
               <span className="leading-none">{t(TAB_LABEL_KEY[tabId])}</span>
             </button>
           );

@@ -86,6 +86,7 @@ const TooltipContent = React.forwardRef<
   <TooltipPrimitive.Portal>
     <TooltipPrimitive.Content
       ref={ref}
+      data-appearance-surface="tooltip"
       side={side}
       sideOffset={sideOffset}
       className={cn(

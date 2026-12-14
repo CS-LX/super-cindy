@@ -2392,7 +2392,9 @@
         "saved": "Panel position saved. Restore the default layout in Settings → Appearance.",
         "saveFailed": "Could not save panel positions."
       },
-      "minecraftTheme": "Minecraft"
+      "minecraftTheme": "Minecraft",
+      "minecraftOn": "ON",
+      "minecraftOff": "OFF"
     },
     "notifications": {
       "title": "Notifications",

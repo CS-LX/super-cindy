@@ -2362,7 +2362,9 @@
         "saved": "パネル位置を保存しました。［設定 → 外観］で初期レイアウトに戻せます。",
         "saveFailed": "パネルの位置を保存できませんでした。"
       },
-      "minecraftTheme": "Minecraft"
+      "minecraftTheme": "Minecraft",
+      "minecraftOn": "オン",
+      "minecraftOff": "オフ"
     },
     "notifications": {
       "title": "通知",

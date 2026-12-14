@@ -2362,7 +2362,9 @@
         "saved": "面板位置已保存；可在“设置 → 外观”恢复默认布局",
         "saveFailed": "未能保存面板位置"
       },
-      "minecraftTheme": "我的世界"
+      "minecraftTheme": "我的世界",
+      "minecraftOn": "开启",
+      "minecraftOff": "关闭"
     },
     "notifications": {
       "title": "通知",

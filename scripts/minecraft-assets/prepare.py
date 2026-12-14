@@ -9,9 +9,11 @@ Requires: python -m pip install fonttools[woff] Pillow
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import io
 import json
+import posixpath
 from pathlib import Path
 import re
 import zipfile
@@ -30,6 +32,18 @@ TEXTURES = {
     "field-focus": "sprites/widget/text_field_highlighted.png",
     "panel": "sprites/popup/background.png",
     "tooltip": "sprites/tooltip/background.png",
+    "tooltip-frame": "sprites/tooltip/frame.png",
+    "inventory-atlas": "container/inventory.png",
+    "slot": "sprites/container/slot.png",
+    "slot-highlight": "sprites/container/slot_highlight_front.png",
+    "toast": "sprites/toast/advancement.png",
+    "hotbar-selection": "sprites/hud/hotbar_selection.png",
+    "tab": "sprites/widget/tab.png",
+    "tab-selected": "sprites/widget/tab_selected.png",
+    "menu-list": "menu_list_background.png",
+    "panorama": "title/background/panorama_0.png",
+    "header-separator": "header_separator.png",
+    "footer-separator": "footer_separator.png",
     "slider": "sprites/widget/slider.png",
     "slider-handle": "sprites/widget/slider_handle.png",
     "slider-handle-hover": "sprites/widget/slider_handle_highlighted.png",
@@ -40,6 +54,12 @@ TEXTURES = {
     "scroller": "sprites/widget/scroller.png",
     "menu": "menu_background.png",
 }
+TEXTURES.update({f"item-{name}": f"../item/{name}.png" for name in (
+    "comparator", "painting", "gold_ingot", "clock", "name_tag", "diamond",
+    "amethyst_shard", "goat_horn", "book", "paper", "ender_pearl", "writable_book",
+    "redstone", "iron_pickaxe", "compass", "knowledge_book", "feather", "arrow",
+)})
+TEXTURES.update({"item-clock": "../item/clock_00.png", "item-compass": "../item/compass_16.png"})
 
 
 def read_json(data: bytes):
@@ -101,21 +121,28 @@ def main():
     parser.add_argument("--jar", required=True, type=Path)
     parser.add_argument("--assets", required=True, type=Path)
     parser.add_argument("--index", default="19", help="Java 1.21.4 uses asset index 19")
+    parser.add_argument("--textures-only", action="store_true", help="Reuse the prepared fonts while refreshing original GUI and item textures")
     args = parser.parse_args()
     index = read_json((args.assets / "indexes" / f"{args.index}.json").read_bytes())["objects"]
     evidence = {"jarSha1": hashlib.sha1(args.jar.read_bytes()).hexdigest(), "assetIndex": args.index, "textures": {}, "fonts": {}}
 
-    def asset(name: str):
+    def asset(name: str, record_font: bool = True):
         info = index[name]
         data = (args.assets / "objects" / info["hash"][:2] / info["hash"]).read_bytes()
         if hashlib.sha1(data).hexdigest() != info["hash"]:
             raise ValueError(f"Game asset hash mismatch: {name}")
-        evidence["fonts"][name] = info["hash"]
+        if record_font:
+            evidence["fonts"][name] = info["hash"]
         return data
 
     with zipfile.ZipFile(args.jar) as jar:
         # Validate every required texture before writing anything.
-        files = {key: jar.read("assets/minecraft/textures/gui/" + path) for key, path in TEXTURES.items()}
+        files = {}
+        for key, path in TEXTURES.items():
+            resource = posixpath.normpath("minecraft/textures/gui/" + path)
+            # The panorama in the JAR is a 1x1 placeholder. Like the game,
+            # prefer the hash-verified asset-index override when one exists.
+            files[key] = asset(resource, False) if resource in index else jar.read("assets/" + resource)
         OUTPUT.mkdir(parents=True, exist_ok=True)
         css = ["/* Generated from local game resources. Do not commit or redistribute. */"]
         declarations = []
@@ -132,6 +159,26 @@ def main():
                 if isinstance(border, dict):
                     border = ' '.join(str(border[side]) for side in ['top', 'right', 'bottom', 'left'])
                 declarations.append(f"  --mc-{key}-slice: {border};")
+
+        # A viewBox selects the original container's 176x166 region without
+        # altering/repainting any PNG pixels. CSS uses only its four-pixel rim;
+        # the inventory slots in the center are deliberately not stretched.
+        atlas = base64.b64encode(files["inventory-atlas"]).decode("ascii")
+        (OUTPUT / "container.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="176" height="166" viewBox="0 0 176 166">'
+            f'<image width="256" height="256" href="data:image/png;base64,{atlas}"/></svg>', encoding="utf-8")
+        declarations.extend(["  --mc-container-image: url('./container.svg');", "  --mc-container-slice: 4;"])
+
+        if args.textures_only:
+            previous = read_json((OUTPUT / "provenance.json").read_bytes())
+            if previous["assetIndex"] != args.index:
+                raise ValueError("Prepared font asset index differs; run a full import")
+            evidence.update({key: previous[key] for key in ("fonts", "glyphs")})
+            font_css = (OUTPUT / "minecraft-assets.css").read_text(encoding="utf-8").split(":root[data-theme=")[0]
+            (OUTPUT / "minecraft-assets.css").write_text(font_css + ":root[data-theme='minecraft'] {\n" + '\n'.join(declarations) + "\n}\n", encoding="utf-8")
+            (OUTPUT / "provenance.json").write_text(json.dumps(evidence, indent=2) + '\n', encoding="utf-8")
+            print(json.dumps({"copiedTextures": len(files), "fonts": "reused"}))
+            return
 
         latin = {}
         providers = read_json(jar.read("assets/minecraft/font/include/default.json"))["providers"]

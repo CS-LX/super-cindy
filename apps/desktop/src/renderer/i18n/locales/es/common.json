@@ -2430,7 +2430,9 @@
         "saved": "Posición del panel guardada. Puedes restaurar el diseño predeterminado en Configuración → Apariencia.",
         "saveFailed": "No se pudieron guardar las posiciones del panel."
       },
-      "minecraftTheme": "Minecraft"
+      "minecraftTheme": "Minecraft",
+      "minecraftOn": "Sí",
+      "minecraftOff": "No"
     },
     "notifications": {
       "title": "Notificaciones",

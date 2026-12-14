@@ -2430,7 +2430,9 @@
         "saved": "Position du panneau enregistrée. Rétablissez la disposition par défaut dans Paramètres → Apparence.",
         "saveFailed": "Impossible d'enregistrer les positions des panneaux."
       },
-      "minecraftTheme": "Minecraft"
+      "minecraftTheme": "Minecraft",
+      "minecraftOn": "Activé",
+      "minecraftOff": "Désactivé"
     },
     "notifications": {
       "title": "Notifications",
