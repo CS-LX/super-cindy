@@ -19,13 +19,13 @@ function handlerSource(startMarker: string, endMarker: string): string {
 describe('bulk session status routing', () => {
   it('multi-select delete freezes the resolved target and treats a local collision as local', () => {
     const handler = handlerSource(
-      'const handleBulkDelete = useCallback',
+      'const handleBulkDelete = useStableCallback',
       'const handleBulkArchive = useBulkSessionArchive',
     );
 
     expect(handler).toContain('sessionService.resolveStatusWriteTarget(session.id)');
-    expect(handler).toContain(
-      "sessionService.setStatus(session.id, 'deleted', statusWriteTarget)",
+    expect(handler).toMatch(
+      /sessionService\.setStatus\(session\.id, 'deleted', statusWriteTarget, undefined,\s*session\.sideChatPromoted \? 'task' : undefined\)/,
     );
     expect(handler).toContain("statusWriteTarget.kind === 'local'");
     expect(handler).not.toContain('sessionService.patchMeta(');

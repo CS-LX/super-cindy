@@ -32,7 +32,6 @@ export function isSceneWallpaper(id: WallpaperId): boolean {
   );
 }
 
-/** Decorative artwork; the application applies a theme-derived readability veil. */
 const BUILTIN_WALLPAPER_BACKGROUNDS: Partial<Record<WallpaperId, string>> = {
   'cindy-window': `url("${cindyWindow}")`,
   'cindy-studio': `url("${cindyStudio}")`,

@@ -1,36 +1,32 @@
-/**
- * The Bot lane permission sync, moved verbatim out of botPermissionSync.ts so the Node Host runs the same
- * sync: after a permission save, each other lane of the Bot is reconciled from its canonical value behind
- * that lane's permission queue, its "always allow for this task" grants dropped, a live runtime switched
- * (closed when the switch fails) and the clients told. The desktop's Maker host and its patch broadcast
- * are the two ports (the Node Host cannot load maker-host/index.ts); botPermissionSync.ts binds them and
- * keeps its exports.
- */
 import type { Maker, PermissionMode } from '@cindy/maker-core';
 import { getCurrentDbClientSnapshot } from '../localDb/client/current.js';
 import { forgetCredentialGrants } from '../remote-agent/executor/credentialGrants.js';
 import { withSessionPermissionChange } from './sessionPermissionChange.js';
 
-/** botPermissionSync.ts's functions, with the Maker host and the patch broadcast they used. */
+type Settlement = { mode: string | null; changed: boolean; canonicalSessionId?: string };
+type SettlementClient = NonNullable<ReturnType<typeof getCurrentDbClientSnapshot>>['client'];
+
 export function createBotPermissionSync(ports: {
   getMakerIfReady: () => Pick<Maker, 'getSession' | 'closeSession'> | null;
   broadcastSessionPatched: (sessionId: string, patch: Record<string, unknown>) => void;
-}) {
+}, admission?: { guard(): void; reconcile?(client: SettlementClient, sessionId: string, check: () => void): Settlement }) {
   const { getMakerIfReady, broadcastSessionPatched } = ports;
-  /** Follow committed values under the same fence as explicit permission changes. */
-  async function syncBotLanePermission(sessionId: string): Promise<void> {
+  async function syncBotLanePermission(sessionId: string, announce = false, clearGrants = false): Promise<void> {
     const owner = getCurrentDbClientSnapshot();
     if (!owner) return;
     let repairedCanonicalSessionId: string | undefined;
     try {
       await withSessionPermissionChange(sessionId, async () => {
         const assertCurrent = () => {
+          admission?.guard();
           if (getCurrentDbClientSnapshot() !== owner) throw new Error('Account changed during lane permission update');
         };
         assertCurrent();
-        let saved: { mode: string | null; changed: boolean; canonicalSessionId?: string };
+        if (clearGrants) forgetCredentialGrants(sessionId);
+        let saved: Settlement;
         try {
-          saved = await owner.client.tx('bots.reconcileLanePermission', { sessionId });
+          saved = admission?.reconcile ? admission.reconcile(owner.client, sessionId, assertCurrent)
+            : await owner.client.tx('bots.reconcileLanePermission', { sessionId }, undefined, admission && assertCurrent);
         } catch (error) {
           assertCurrent();
           const maker = getMakerIfReady();
@@ -43,31 +39,28 @@ export function createBotPermissionSync(ports: {
         if (!mode) return;
         const maker = getMakerIfReady();
         const live = maker?.getSession(sessionId);
-        if (changed || (live && live.stablePermissionModeState?.mode !== mode)) forgetCredentialGrants(sessionId);
-        if (live && live.stablePermissionModeState?.mode !== mode) {
+        const switching = !!live && live.stablePermissionModeState?.mode !== mode;
+        if (changed || switching) forgetCredentialGrants(sessionId);
+        if (live && switching) {
           try {
             await live.setPermissionMode(mode as PermissionMode);
           } catch (error) {
             assertCurrent();
-            // Never leave a failed tightening running with its previous authority.
+            broadcastSessionPatched(sessionId, { permissionMode: mode });
             if (maker?.getSession(sessionId) === live) await maker.closeSession(sessionId);
             throw error;
           }
           assertCurrent();
         }
-        broadcastSessionPatched(sessionId, { permissionMode: mode });
+        if (changed || switching || announce) broadcastSessionPatched(sessionId, { permissionMode: mode });
       });
     } finally {
-      // Release the current lane's fence before visiting siblings (including this
-      // lane). The transaction has already repaired their saved values atomically.
-      // Even a failed hot switch must not strand other running lanes on old authority.
       if (repairedCanonicalSessionId && getCurrentDbClientSnapshot() === owner) {
         await syncBotLinkedLanePermissions(repairedCanonicalSessionId);
       }
     }
   }
 
-  /** Called after a canonical save; delegated work and archived history keep their own authority. */
   async function syncBotLinkedLanePermissions(canonicalSessionId: string): Promise<void> {
     const owner = getCurrentDbClientSnapshot();
     if (!owner) return;
@@ -80,7 +73,6 @@ export function createBotPermissionSync(ports: {
     await syncBotPermissionRows(rows.map(row => row.sessionId));
   }
 
-  /** Settings can outlive a missing canonical link; those live lanes still need tightening. */
   async function syncBotPermissionsByBotId(botId: string, excludedSessionId = ''): Promise<void> {
     const owner = getCurrentDbClientSnapshot();
     if (!owner) return;
@@ -92,10 +84,10 @@ export function createBotPermissionSync(ports: {
   }
 
   async function syncBotPermissionRows(sessionIds: string[]): Promise<void> {
-    // Settle every lane even if one fails, so a failure cannot strand another old runtime.
     const results = await Promise.allSettled(sessionIds.map(sessionId => {
+      if (admission) return syncBotLanePermission(sessionId, true, true);
       forgetCredentialGrants(sessionId);
-      return syncBotLanePermission(sessionId);
+      return syncBotLanePermission(sessionId, true);
     }));
     const failed = results.find(result => result.status === 'rejected');
     if (failed?.status === 'rejected') throw failed.reason;

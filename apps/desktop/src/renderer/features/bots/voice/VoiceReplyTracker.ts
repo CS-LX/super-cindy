@@ -1,18 +1,16 @@
+import { Lexer } from 'marked';
 import type { ChatMessage, SessionChatState } from '@/lib/makerChatStore';
-import { completeSpeechPrefix, streamingSpeechText } from './SpeechTextBuffer';
+import { completeSpeechPrefix, streamingSpeechText } from '@/../shared/speechTextBuffer';
 
 export type VoiceReply = { id: string; text: string; complete: boolean; invalidated?: true };
 export type VoiceTaskFailure = { clientId: string; reason: 'error' | 'cancelled' };
 
-/** Use the host's terminal state; idle alone can mean queued or retrying. */
 export function voiceTaskFailure(state: Pick<SessionChatState,
   'messages' | 'agentStatus' | 'isStreaming' | 'error' | 'inputRecovery'
   | 'usageLimitWait' | 'turnStoppedByUser' | 'lastStopWasSideTask'
->): VoiceTaskFailure | null {
+> & { networkRecoveryWait?: SessionChatState['networkRecoveryWait'] }): VoiceTaskFailure | null {
   if (state.agentStatus.isRunning || state.isStreaming || state.usageLimitWait
-    || state.lastStopWasSideTask) return null;
-  // Failed input ownership comes from the canonical recovery projection, not
-  // the latest bubble (which may belong to a different queued input).
+    || state.networkRecoveryWait || state.lastStopWasSideTask) return null;
   if (state.error && state.inputRecovery?.kind === 'active-turn')
     return { clientId: state.inputRecovery.item.clientId, reason: 'error' };
   if (state.turnStoppedByUser) {
@@ -22,7 +20,6 @@ export function voiceTaskFailure(state: Pick<SessionChatState,
   return null;
 }
 
-/** Correlate one voice input with its final answer, emitting each stable prefix once. */
 export class VoiceReplyTracker {
   private waitingFor: string | null = null;
   private replyId: string | null = null;
@@ -42,7 +39,6 @@ export class VoiceReplyTracker {
     return this.waitingFor !== null;
   }
 
-  /** Main can defer a reply before any audio starts, e.g. for an outgoing hook. */
   deferUntilComplete(): void {
     this.replyId = null;
     this.emitted = '';
@@ -52,13 +48,12 @@ export class VoiceReplyTracker {
   take(messages: readonly ChatMessage[], sentencePlayback = false): VoiceReply | null {
     if (!this.waitingFor) return null;
     const index = messages.findIndex((message) => message.clientId === this.waitingFor);
-    if (index < 0) return null; // A queued input has not entered the task yet.
+    if (index < 0) return null;
     if (messages[index].blockedByGhost) {
       this.interrupt();
       return null;
     }
     const following = messages.slice(index + 1);
-    // Supersession applies even when the previous answer precedes the new input.
     if (following.some((message) => message.role === 'user')) {
       this.interrupt();
       return null;
@@ -83,8 +78,6 @@ export class VoiceReplyTracker {
       const text = sentencePlayback
         ? streamingSpeechText(message.content, complete)
         : speechText(message.content);
-      // Full-text reconciliation can replace a streamed prefix. Already spoken
-      // words cannot be undone; cancel this reply instead of reading it twice.
       if ((this.replyId && this.replyId !== message.clientId) || !text.startsWith(this.emitted)) {
         this.interrupt();
         return { id: message.clientId, text: '', complete: true, invalidated: true };
@@ -95,8 +88,6 @@ export class VoiceReplyTracker {
       this.replyId = message.clientId;
       this.emitted += next;
       if (complete) this.interrupt();
-      // Closing quotes or ellipses may arrive after the spoken sentence. Consume
-      // that suffix for reconciliation without paying for punctuation-only TTS.
       return {
         id: message.clientId,
         text: sentencePlayback && /^[\s\p{P}]*$/u.test(next) ? '' : next.trim(),
@@ -107,38 +98,32 @@ export class VoiceReplyTracker {
   }
 }
 
-/** Read prose, not code blocks, image URLs or Markdown punctuation. The visible reply is unchanged. */
+function stripInlineHtml(text: string): string {
+  const { tag, autolink } = Lexer.rules.inline.normal;
+  let result = '';
+  let start = 0;
+  for (let at = text.indexOf('<'); at !== -1; at = text.indexOf('<', at + 1)) {
+    const tail = text.slice(at);
+    const match = tag.exec(tail) ?? autolink.exec(tail);
+    if (!match) continue;
+    result += text.slice(start, at);
+    start = at + match[0].length;
+    at = start - 1;
+  }
+  return result + text.slice(start);
+}
+
 export function speechText(markdown: string): string {
-  return markdown
+  const prose = markdown
     .replace(/```[^]*?```|~~~[^]*?~~~/g, '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  return stripInlineHtml(prose)
     .replace(/^\s{0,3}(?:#{1,6}\s+|>\s*|[-*+]\s+)/gm, '')
-    .replace(/[`*_~]/g, '')
+    .replace(/(\d~(?=\d))|[`*_~]/g, '$1')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-/** Sequential requests preserve the entire final reply without exceeding the speech endpoint limit. */
-export function speechChunks(text: string, limit = 3_500): string[] {
-  const chunks: string[] = [];
-  while (text.length > limit) {
-    const prefix = text.slice(0, limit);
-    const boundary = Math.max(
-      prefix.lastIndexOf('。'),
-      prefix.lastIndexOf('. '),
-      prefix.lastIndexOf('！'),
-      prefix.lastIndexOf('？'),
-      prefix.lastIndexOf('\n'),
-    );
-    let end = boundary > limit / 2 ? boundary + 1 : limit;
-    if (end === limit && prefix.lastIndexOf(' ') > limit / 2) end = prefix.lastIndexOf(' ');
-    if (/^[\uDC00-\uDFFF]/.test(text.slice(end))) end--;
-    chunks.push(text.slice(0, end).trim());
-    text = text.slice(end).trim();
-  }
-  if (text) chunks.push(text);
-  return chunks;
-}
+export { speechChunks } from '@/../shared/speechTextBuffer';

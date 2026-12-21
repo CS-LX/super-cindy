@@ -7,23 +7,11 @@
     "source": "naiwa-laugh",
     "sha256": "7dc96fa2b4d1700715ffd7843b609da32566c86a7c90a769014d35cfd3d053f2"
   },
-  "apps/mobile/assets/bot-presets/cindy.png": {
-    "source": "naiwa-laugh",
-    "sha256": "7dc96fa2b4d1700715ffd7843b609da32566c86a7c90a769014d35cfd3d053f2"
-  },
   "apps/desktop/resources/legacy-teammate-avatars/dash.png": {
     "source": "naidan",
     "sha256": "4cadb05c9f3cce567069b58935d8bd57fd5b1e58ad7d52cdda2d8a0266422340"
   },
-  "apps/mobile/assets/bot-presets/dash.png": {
-    "source": "naidan",
-    "sha256": "4cadb05c9f3cce567069b58935d8bd57fd5b1e58ad7d52cdda2d8a0266422340"
-  },
   "apps/desktop/resources/legacy-teammate-avatars/lizi.png": {
-    "source": "nailong",
-    "sha256": "610aa962d73d63eea7cf4e0acb9d8921f825371cfa3578518ddea296c0c7e754"
-  },
-  "apps/mobile/assets/bot-presets/lizi.png": {
     "source": "nailong",
     "sha256": "610aa962d73d63eea7cf4e0acb9d8921f825371cfa3578518ddea296c0c7e754"
   },
@@ -52,12 +40,12 @@
     "sha256": "6c0757f0558c66ea383b626078f2c77d41e4a1a016d881777bf8e51265b4f0d7"
   },
   "apps/desktop/resources/teammate-portrait-gallery.png": {
-    "source": "naiwa-standing, naidan, naiwa-laugh, naiwa-thinking, naiwa-peeking, naiwa-surprised, naiwa-crawling, naiwa-stance, nailong, naigou, naiji, naicha, naishu, naicai, nainiu, naiwa-belly-laugh",
-    "sha256": "bbf6d9f8fce5dcf5eaca66909ff6d534a9728465cc43a0bcf764f1626f1791bd"
+    "source": "naiwa-standing, naidan, naiwa-laugh, naiwa-thinking, naiwa-peeking, naiwa-surprised, naiwa-crawling, naiwa-stance, nailong, naigou, naiji, naicha, naishu, naicai, nainiu, naiwa-belly-laugh (5x5 grid)",
+    "sha256": "f3142c30cc21b9dc5542bad7f92c4bc1f1148ed7929aa132ded1f041ef1bf15d"
   },
   "apps/mobile/assets/bot-presets/portrait-gallery.json": {
-    "source": "naiwa-standing, naidan, naiwa-laugh, naiwa-thinking, naiwa-peeking, naiwa-surprised, naiwa-crawling, naiwa-stance, nailong, naigou, naiji, naicha, naishu, naicai, nainiu, naiwa-belly-laugh",
-    "sha256": "f4726acc197be39bb066b213961e80f9784ecbebf8f1239bcc24fd418d9a49e3"
+    "source": "naiwa-laugh + naiwa-standing, naidan, naiwa-laugh, naiwa-thinking, naiwa-peeking, naiwa-surprised, naiwa-crawling, naiwa-stance, nailong, naigou, naiji, naicha, naishu, naicai, nainiu, naiwa-belly-laugh (26 portraits)",
+    "sha256": "5932cd8ab7d73e9fd187d49ce6fdb8447d208106c43a293ec96bba505f450c67"
   },
   "apps/desktop/resources/bot-packages/ad-spend-watch/0.5.2/assets/avatar.webp": {
     "source": "naiwa-standing",
@@ -163,41 +151,9 @@
     "source": "naidan",
     "sha256": "a1650b52d27c667e65d820bf0ce3efb928b3ce4fa5bbc704ce39dc19de387c1c"
   },
-  "apps/desktop/src/renderer/assets/login/hero.png": {
-    "source": "naiwa-belly-laugh",
-    "sha256": "ee767a6857d11e0a8a701fe65849e46ad5864d5cd8d97dbafd9142f4cfc64362"
-  },
-  "apps/desktop/src/renderer/assets/login/hero@2x.png": {
-    "source": "naiwa-belly-laugh",
-    "sha256": "65f5f882d618023b8257569f017f4f687708ec4c6f4a3020a3cc584053e0a4d9"
-  },
   "apps/desktop/src/renderer/assets/splash/illustration.webp": {
     "source": "naiwa-belly-laugh",
     "sha256": "7f1d7545caff405e7d3352cb3afa70e5c59db18236b6faca3ad1f1551a2723ed"
-  },
-  "apps/mobile/assets/login/login-hero-pad-landscape.png": {
-    "source": "naiwa-belly-laugh",
-    "sha256": "247fa7d9020740a4caf8b4b2dd61b3fa2508b8dd78a7123dcfdf1a8b23183037"
-  },
-  "apps/mobile/assets/login/login-hero-pad-landscape@2x.png": {
-    "source": "naiwa-belly-laugh",
-    "sha256": "db365e61b4e970652db38ff08f5fe09b9aae032d73df9777af3b6211c7f1081d"
-  },
-  "apps/mobile/assets/login/login-hero-pad-portrait.png": {
-    "source": "naiwa-belly-laugh",
-    "sha256": "d927f39dcfeb70b5d503de6588b023e05c93b4a11952213c450030c939c749cc"
-  },
-  "apps/mobile/assets/login/login-hero-pad-portrait@2x.png": {
-    "source": "naiwa-belly-laugh",
-    "sha256": "4421b9b7ae49f74a6006029bdd483fd9f86af2ab9fbca8f1e1a90c831f4137f9"
-  },
-  "apps/mobile/assets/login/login-hero@2x.png": {
-    "source": "naiwa-belly-laugh",
-    "sha256": "577ea4081e3b65c8b8355ce1092d6286969be0ed80be43623857a630b90fd10f"
-  },
-  "apps/mobile/assets/login/login-hero@3x.png": {
-    "source": "naiwa-belly-laugh",
-    "sha256": "00f623ddd8b22753320ecc2a45392cdfe3b26acb4c0e5dee62e213313f12eae1"
   },
   "apps/mobile/assets/splash/cindy-splash-illustration-fade.webp": {
     "source": "naiwa-belly-laugh",
@@ -206,42 +162,6 @@
   "apps/mobile/assets/splash/cindy-splash-illustration.webp": {
     "source": "naiwa-belly-laugh",
     "sha256": "1c78e4c0589c639934a782d9012339a7ffeda32eb622611cfb8a4838db265a27"
-  },
-  "apps/desktop/src/renderer/assets/login/chibi/chibi-failure.png": {
-    "source": "naiwa-surprised",
-    "sha256": "ee508d417aa6fdf509b8ef67cfe13fe569fc58cb8dcb697fd38d189812608ec8"
-  },
-  "apps/desktop/src/renderer/assets/login/chibi/chibi-failure@2x.png": {
-    "source": "naiwa-surprised",
-    "sha256": "ea7717fff9a347db73038cce80d60c48029e4f5145b02342bd3f6a09feb30ea6"
-  },
-  "apps/desktop/src/renderer/assets/login/chibi/chibi-failure@3x.png": {
-    "source": "naiwa-surprised",
-    "sha256": "787c92a1bbea88e8c8404140ac1be18097d78c11c17e9650096a9a7b7b7468cd"
-  },
-  "apps/desktop/src/renderer/assets/login/chibi/chibi-neutral.png": {
-    "source": "naiwa-thinking",
-    "sha256": "178839cc8333bb0ef9675b5e72d367ad63fb4ec9a777aae24e6584768e8ed773"
-  },
-  "apps/desktop/src/renderer/assets/login/chibi/chibi-neutral@2x.png": {
-    "source": "naiwa-thinking",
-    "sha256": "7f833c451f6d4f48faffe508f1a5e7e64c774634d1c290207d5ed3c2a267cbcb"
-  },
-  "apps/desktop/src/renderer/assets/login/chibi/chibi-neutral@3x.png": {
-    "source": "naiwa-thinking",
-    "sha256": "ab6308a9b7fe3976d0e8dddefc1c3075f9e63558db00f56c55defedc7bc18995"
-  },
-  "apps/desktop/src/renderer/assets/login/chibi/chibi-success.png": {
-    "source": "naiwa-laugh",
-    "sha256": "7d0253bb4f4b06ac0e32c82669e639c4be8e3eb7ef2f61d62c8401bbf42d3349"
-  },
-  "apps/desktop/src/renderer/assets/login/chibi/chibi-success@2x.png": {
-    "source": "naiwa-laugh",
-    "sha256": "b6702c97afaafe3b53fd6d45a08b2913e108c5a96b4a13b45f3e3c2e9dde40ed"
-  },
-  "apps/desktop/src/renderer/assets/login/chibi/chibi-success@3x.png": {
-    "source": "naiwa-laugh",
-    "sha256": "ee6abc47ea5f45ac82a14c2d1d22b293525f2d6b2362d3441bb90b817839c1e1"
   },
   "apps/desktop/src/renderer/assets/cindy-logo-dark.png": {
     "source": "typography: 奶蛙",
@@ -498,5 +418,125 @@
   "apps/desktop/resources/dmg/background.pdf": {
     "source": "naiwa-belly-laugh + fork typography",
     "sha256": "26d4a90620f408448962f2c820dda40a857f7234cf1af9d990609a011497d580"
+  },
+  "apps/desktop/src/renderer/assets/login/hero.webp": {
+    "source": "naiwa-belly-laugh",
+    "sha256": "72360aeea92aa7c60ffab3b0137e3667e9c862c3cc3b36ae5776b99fb83431db"
+  },
+  "apps/desktop/src/renderer/assets/login/hero@2x.webp": {
+    "source": "naiwa-belly-laugh",
+    "sha256": "3d9e3c3a554c6043e4b44d8b48a9e5e0132bd8c2a1530993acffef995612ca51"
+  },
+  "apps/desktop/src/renderer/assets/login/chibi/chibi-failure.webp": {
+    "source": "naiwa-surprised",
+    "sha256": "63f086f38837516f1f1aa61ebcee6e942af82153f7daa18b70a46615d98199af"
+  },
+  "apps/desktop/src/renderer/assets/login/chibi/chibi-failure@2x.webp": {
+    "source": "naiwa-surprised",
+    "sha256": "9c875984db00a23557b680c3082fb1b6053ac1ca681dfc6ed67c32524be82cae"
+  },
+  "apps/desktop/src/renderer/assets/login/chibi/chibi-failure@3x.webp": {
+    "source": "naiwa-surprised",
+    "sha256": "b4c9517881332639add6d12b52de5e5fbe9d11149a77fa39ccca5dcc93177fea"
+  },
+  "apps/desktop/src/renderer/assets/login/chibi/chibi-neutral.webp": {
+    "source": "naiwa-thinking",
+    "sha256": "b5dbd0355ba4031a9be2eab0ede8b864c8c9d44658e98f6f88fb5916c833a55b"
+  },
+  "apps/desktop/src/renderer/assets/login/chibi/chibi-neutral@2x.webp": {
+    "source": "naiwa-thinking",
+    "sha256": "49e4af9fba60b45cbd044e86ff33a9ef4019992895fab70c03b795e34bcdcf03"
+  },
+  "apps/desktop/src/renderer/assets/login/chibi/chibi-neutral@3x.webp": {
+    "source": "naiwa-thinking",
+    "sha256": "d74c16e5f2278238d79cdd33e7b8d721a6bff9b4cded2c40552440c3881ef793"
+  },
+  "apps/desktop/src/renderer/assets/login/chibi/chibi-success.webp": {
+    "source": "naiwa-laugh",
+    "sha256": "81507e022020497ad16bfa08a830550b0f574cdb572acc4a5a19b404a5ddf873"
+  },
+  "apps/desktop/src/renderer/assets/login/chibi/chibi-success@2x.webp": {
+    "source": "naiwa-laugh",
+    "sha256": "817188e59bf7815095ba8e88a2497b4f9bef3d9422a214af412ee5a0cce3d4b2"
+  },
+  "apps/desktop/src/renderer/assets/login/chibi/chibi-success@3x.webp": {
+    "source": "naiwa-laugh",
+    "sha256": "c5149fc88b332ddbc07ad1f63dd12f73706592b7bfd250bcc3628ac85fc90ee8"
+  },
+  "apps/mobile/assets/login/login-hero-pad-landscape.webp": {
+    "source": "naiwa-belly-laugh",
+    "sha256": "977b663cd826b9cc6b6aa8cf6c5936a0d90222f03460e0de09f233fc7a0496e7"
+  },
+  "apps/mobile/assets/login/login-hero-pad-landscape@2x.webp": {
+    "source": "naiwa-belly-laugh",
+    "sha256": "78f6cb632721835c12e160e0272203e69a85efec4115aefe09a44f199f2f5574"
+  },
+  "apps/mobile/assets/login/login-hero-pad-portrait.webp": {
+    "source": "naiwa-belly-laugh",
+    "sha256": "8b4548cab29d8910a03124fdeaf5701045d1cdb137ab9555a15dc0417f0d70c4"
+  },
+  "apps/mobile/assets/login/login-hero-pad-portrait@2x.webp": {
+    "source": "naiwa-belly-laugh",
+    "sha256": "389ffdda3e5e6b2fdabe5e675ee8006102b3649e7976a96a28888fcce9175fdd"
+  },
+  "apps/mobile/assets/login/login-hero@2x.webp": {
+    "source": "naiwa-belly-laugh",
+    "sha256": "7a5e4b3dbde0751421b7b8a7790b5748d34bdaa7cb9f8c0702434045549aa23f"
+  },
+  "apps/mobile/assets/login/login-hero@3x.webp": {
+    "source": "naiwa-belly-laugh",
+    "sha256": "ca175667a3f6e53428d1312bc205c38303c633c0ccf2db3677184f7f37529053"
+  },
+  "apps/mobile/assets/bot-presets/cindy.webp": {
+    "source": "naiwa-laugh",
+    "sha256": "8aa1211ad831e46d25aa53c3a98191843d0b86a91b692825f4b4ff203cc62e64"
+  },
+  "apps/mobile/assets/bot-presets/dash.webp": {
+    "source": "naidan",
+    "sha256": "3a1eae345ec74b91156872dda043b7af024f2263f54069a3d5269cc80169bb3d"
+  },
+  "apps/mobile/assets/bot-presets/lizi.webp": {
+    "source": "nailong",
+    "sha256": "6470be8da7f173d0829bde3cc0bb14893af570a1ed1c796cd21609725b2e8777"
+  },
+  "apps/mobile/assets/wallpapers/cindy-whisper.jpg": {
+    "source": "naiwa-laugh",
+    "sha256": "060b049fd352fe273f9c43bb53a10746b0705b84cdbaa311d2a5dbd9fcc0cdf7"
+  },
+  "apps/mobile/assets/wallpapers/cindy-whisper-tile.jpg": {
+    "source": "naiwa-laugh",
+    "sha256": "982989ef71cc9d8b960b20f5078b990b1202d3c5e36fd3df326f358d1478da7a"
+  },
+  "apps/mobile/assets/wallpapers/cindy-scarlet-stroll.jpg": {
+    "source": "naiwa-stance",
+    "sha256": "21c91aebcafdd477b9934fa0a4657f1c5a3f4f8f96448c878483944b73dc606c"
+  },
+  "apps/mobile/assets/wallpapers/cindy-scarlet-stroll-tile.jpg": {
+    "source": "naiwa-stance",
+    "sha256": "8cd992b63b5a7c3dd82a84fe40ee922b055521014bfc8832552425153e737e41"
+  },
+  "apps/mobile/assets/wallpapers/cindy-prism.jpg": {
+    "source": "naiji",
+    "sha256": "ce14c033e1023aee1eccd47ce6349274a6013a856058d7ea5dc589e6d1b5c1fc"
+  },
+  "apps/mobile/assets/wallpapers/cindy-prism-tile.jpg": {
+    "source": "naiji",
+    "sha256": "2d99f5f3d45c4477afbf6befe9290be2127729e061097c8dd2c9e2d37a3630ae"
+  },
+  "apps/mobile/assets/wallpapers/cindy-night-glance.jpg": {
+    "source": "naicha",
+    "sha256": "117700d7e5115dcdc2e023baa1ae6ecd327d1f69f9bb999cea7c7c98b6985281"
+  },
+  "apps/mobile/assets/wallpapers/cindy-night-glance-tile.jpg": {
+    "source": "naicha",
+    "sha256": "b7daac32d78f0fbca2332fa3d03ea07c0d9bc5c9de709a979af74565b69e30ef"
+  },
+  "apps/mobile/assets/wallpapers/cindy-neon.jpg": {
+    "source": "naishu",
+    "sha256": "076c1c6498e85719859428cdd984c6093728f7efcc327ff4d85399e344e1740f"
+  },
+  "apps/mobile/assets/wallpapers/cindy-neon-tile.jpg": {
+    "source": "naishu",
+    "sha256": "05d5781d5b0510f528d96abab15244f017254c413ae81d5fd7943c502b57bd07"
   }
 }

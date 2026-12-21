@@ -60,9 +60,36 @@ afterEach(() => {
 });
 
 describe('dedicated Auto-review candidate policy', () => {
-  // #10385: existing router tests stopped at null and never checked the host/Core handoff.
-  // Unit: all dedicated providers unavailable + no explicit auxiliary chain must produce
-  // an actionable, credential-safe notice through the real review entry points.
+  it.each(['dedicated', 'auxiliary'] as const)('preserves %s quota through the reviewer and Core without retrying it', async (phase) => {
+    const log = logger();
+    const quota = {
+      ...failed(DEDICATED_AUTO_REVIEW_CANDIDATES[0], 'http_error', 429),
+      attempts: [{ providerId: 'xd', model: 'cindy/auto-review', transport: 'litellm-chat-completions',
+        status: 'failed', reason: 'http_error', httpStatus: 429, quotaExhausted: true }],
+    } as UtilityTextResult;
+    const requestCandidate = vi.fn(async (_prompt, candidate) => phase === 'dedicated' && candidate.id === DEDICATED_AUTO_REVIEW_CANDIDATES[0].id
+      ? quota : { ok: false, reason: 'no_candidate', attempts: [{ providerId: candidate.providerId,
+        model: candidate.model, transport: candidate.transport, status: 'skipped', reason: 'not_authenticated' }] } as UtilityTextResult);
+    const route = createAutoReviewModelRouter({ logger: log, requestCandidate,
+      createAuxiliaryFallback: () => phase === 'auxiliary' ? async () => quota : undefined });
+    const reviewer = createAutoPermissionReviewer({ logger: log, managesRetries: true,
+      requestText: (_request, prompt, { signal }) => route(prompt, signal) });
+    const decision = await resolveAutoReviewDecision({ agentKind: 'pi', model: 'task-model',
+      providerId: 'task-provider', userIntent: 'Run the build', action: { kind: 'exec', command: 'npm run build' },
+      workspaceRoots: ['/repo'], platform: 'win32' }, reviewer);
+    expect(requestCandidate).toHaveBeenCalledTimes(3);
+    expect(decision).toMatchObject({ verdict: 'ask', unavailable: true, unavailableReason: 'quota_exhausted' });
+    const emit = vi.fn();
+    createAutoReviewUnavailableNotice(emit).notify(decision);
+    expect(emit).toHaveBeenCalledWith(expect.stringContaining('[AUTO_REVIEW_UNAVAILABLE_QUOTA]'));
+    expect(emit.mock.calls[0][0]).not.toContain('Full access');
+    expect(log.warn).toHaveBeenCalledWith('auto permission reviewer attempt failed', expect.objectContaining({
+      failure: 'quota_exhausted', reviewCandidates: expect.arrayContaining([expect.objectContaining({
+        providerId: 'xd', model: 'cindy/auto-review', reason: 'http_error', httpStatus: 429,
+      })]),
+    }));
+  });
+
   it('preserves missing-model diagnostics through the reviewer and Core notice', async () => {
     const log = logger();
     const route = createAutoReviewModelRouter({
@@ -98,7 +125,6 @@ describe('dedicated Auto-review candidate policy', () => {
     expect(AUTO_REVIEW_ROUTER_GUARD_TIMEOUT_MS).toBeLessThan(getAutoReviewDelegateHardCeilingMs());
   });
 
-  // #10385, unit: skipped providers must not overwrite an actual failure or a stale account snapshot.
   it.each(['http_error', 'timeout', 'empty_response', 'malformed', 'configuration_unavailable'] as const)(
     'does not describe %s as missing review configuration', async (failure) => {
       const log = logger();
@@ -187,7 +213,7 @@ describe('dedicated Auto-review candidate policy', () => {
         return succeeded(DEDICATED_AUTO_REVIEW_CANDIDATES[0], 'not a decision');
       },
     });
-    await expect(route('classify')).resolves.toEqual({ failure: failure === 'malformed' ? 'malformed' : failure === 'throws' ? 'request_failed' : 'configuration_unavailable' });
+    await expect(route('classify')).resolves.toMatchObject({ failure: failure === 'malformed' ? 'malformed' : failure === 'throws' ? 'request_failed' : 'configuration_unavailable' });
   });
 
   it('reserves a full auxiliary budget after the dedicated phase exhausts its deadline', async () => {
@@ -206,7 +232,7 @@ describe('dedicated Auto-review candidate policy', () => {
     await vi.advanceTimersByTimeAsync(AUTO_REVIEW_AUXILIARY_TIMEOUT_MS - 1);
     expect(signal.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
-    await expect(pending).resolves.toEqual({ failure: 'timeout' });
+    await expect(pending).resolves.toMatchObject({ failure: 'timeout' });
     expect(signal.aborted).toBe(true);
   });
 
@@ -246,7 +272,6 @@ describe('dedicated Auto-review candidate policy', () => {
       ['openai', 'codex-auto-review'],
       ['openai', 'gpt-6-luna'],
     ]);
-    // Claude 订阅只供内置 Claude Code CLI 使用,不作为 Cindy 直连审阅的候选。
     expect(JSON.stringify(DEDICATED_AUTO_REVIEW_CANDIDATES)).not.toMatch(
       /xai|deepseek|kimi|custom|anthropic|claude/i,
     );
@@ -263,7 +288,6 @@ describe('dedicated Auto-review candidate policy', () => {
         case 'chatgpt-auto-review':
           return failed(candidate, 'http_error', 400);
         case 'chatgpt-luna':
-          // 首次空响应在原位重试一次,重试成功即收口。
           return calls.filter((id) => id === 'chatgpt-luna').length === 1
             ? failed(candidate, 'empty_response')
             : succeeded(candidate, '{"verdict":"allow","reason":"Routine"}');
@@ -305,7 +329,6 @@ describe('dedicated Auto-review candidate policy', () => {
     const requestCandidate = vi.fn((_prompt, candidate) => {
       calls.push(candidate.id);
       if (candidate.id === 'cindy-gateway') {
-        // Simulates credential refresh that ignores AbortSignal and never settles.
         return new Promise<UtilityTextResult>(() => undefined);
       }
       return Promise.resolve(succeeded(candidate, '{"verdict":"allow"}'));
@@ -330,7 +353,6 @@ describe('dedicated Auto-review candidate policy', () => {
           ? new Promise<UtilityTextResult>(() => undefined)
           : Promise.resolve(succeeded(candidate, '{"verdict":"allow"}'));
       }
-      // 本机没有可用 OpenAI 凭证:立即返回,不占预算。
       return Promise.resolve<UtilityTextResult>({ ok: false, reason: 'no_candidate', attempts: [] });
     });
     const route = createAutoReviewModelRouter({ logger: log, requestCandidate });
@@ -358,7 +380,6 @@ describe('dedicated Auto-review candidate policy', () => {
       if (candidate.id === 'cindy-gateway' && calls.length > 1) {
         return Promise.resolve(succeeded(candidate, '{"verdict":"allow"}'));
       }
-      // 首次网关与 luna 都耗满超时。
       return new Promise<UtilityTextResult>(() => undefined);
     });
     const route = createAutoReviewModelRouter({ logger: logger(), requestCandidate });
@@ -367,7 +388,6 @@ describe('dedicated Auto-review candidate policy', () => {
     await vi.advanceTimersByTimeAsync(AUTO_REVIEW_CANDIDATE_TIMEOUT_MS * 2);
 
     await expect(pending).resolves.toBe('{"verdict":"allow"}');
-    // luna 不得原位重试插到已排队的网关重试前面。
     expect(calls).toEqual(['cindy-gateway', 'chatgpt-auto-review', 'chatgpt-luna', 'cindy-gateway']);
   });
 
@@ -384,9 +404,8 @@ describe('dedicated Auto-review candidate policy', () => {
     const pending = route('classify');
     await vi.advanceTimersByTimeAsync(AUTO_REVIEW_CHAIN_TIMEOUT_MS);
 
-    await expect(pending).resolves.toEqual({ failure: 'timeout' });
+    await expect(pending).resolves.toMatchObject({ failure: 'timeout' });
     expect(calls).toEqual(['cindy-gateway', 'chatgpt-auto-review', 'chatgpt-luna']);
-    // 已排队的延后重试因预算不足被跳过时要留下记录,不能只剩一条 deferred。
     const skipped = log.warn.mock.calls
       .filter(([message]) => message === 'auto-review model candidate retry skipped')
       .map(([, fields]) => fields.candidateId);
@@ -413,11 +432,56 @@ describe('dedicated Auto-review candidate policy', () => {
     const pending = route('classify');
     await vi.advanceTimersByTimeAsync(AUTO_REVIEW_CHAIN_TIMEOUT_MS);
 
-    await expect(pending).resolves.toEqual({ failure: 'timeout' });
+    await expect(pending).resolves.toMatchObject({ failure: 'timeout' });
     const attempts = Math.ceil(AUTO_REVIEW_CHAIN_TIMEOUT_MS / AUTO_REVIEW_CANDIDATE_TIMEOUT_MS);
     expect(requestCandidate).toHaveBeenCalledTimes(attempts);
     expect(observedSignals).toHaveLength(attempts);
     expect(observedSignals.every((signal) => signal.aborted)).toBe(true);
+  });
+
+  it('retries a malformed primary candidate after unavailable fallbacks skip', async () => {
+    const log = logger();
+    const calls: string[] = [];
+    const requestCandidate = vi.fn(async (_prompt, candidate) => {
+      calls.push(candidate.id);
+      if (candidate.id === 'cindy-gateway') {
+        return calls.length === 1
+          ? succeeded(candidate, 'not valid json')
+          : succeeded(candidate, '{"verdict":"allow"}');
+      }
+      return { ok: false as const, reason: 'no_candidate' as const, attempts: [] };
+    });
+    const route = createAutoReviewModelRouter({ logger: log, sleep: async () => {}, requestCandidate });
+
+    await expect(route('classify')).resolves.toBe('{"verdict":"allow"}');
+    expect(calls).toEqual(['cindy-gateway', 'chatgpt-auto-review', 'chatgpt-luna', 'cindy-gateway']);
+    expect(log.warn).toHaveBeenCalledWith('auto-review model candidate returned malformed decision', expect.objectContaining({
+      candidateId: 'cindy-gateway',
+      attempt: 1,
+      retrying: 'deferred',
+    }));
+  });
+
+  it('retries a single malformed candidate in place once when budget remains', async () => {
+    const log = logger();
+    const candidate = DEDICATED_AUTO_REVIEW_CANDIDATES[0];
+    const requestCandidate = vi.fn()
+      .mockResolvedValueOnce(succeeded(candidate, '{"verdict":"maybe"}'))
+      .mockResolvedValueOnce(succeeded(candidate, '{"verdict":"allow"}'));
+    const route = createAutoReviewModelRouter({
+      logger: log,
+      candidates: [candidate],
+      sleep: async () => {},
+      requestCandidate,
+    });
+
+    await expect(route('classify')).resolves.toBe('{"verdict":"allow"}');
+    expect(requestCandidate).toHaveBeenCalledTimes(2);
+    expect(log.warn).toHaveBeenCalledWith('auto-review model candidate returned malformed decision', expect.objectContaining({
+      candidateId: candidate.id,
+      attempt: 1,
+      retrying: 'in_place',
+    }));
   });
 
   it('stops immediately when the owning reviewer aborts', async () => {

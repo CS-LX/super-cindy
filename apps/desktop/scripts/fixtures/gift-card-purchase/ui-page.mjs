@@ -15,6 +15,7 @@ export default {
     pay: { about: 'Existing checkout dialog with the gift card subtitle while waiting for Stripe' },
     done: { about: 'Cards-ready dialog after payment, per-card copy link and more menu' },
     redeem: { about: 'Redeeming a bought card for yourself: top-up balance, never expires' },
+    'server-face': { about: 'A card face the server added after this build: offered first in the purchase dialog and drawn in My Gift Cards from the server image' },
   },
   async check(page, ui) {
     const buy = page.getByRole('button', { name: await ui.t('billing.giftCardPurchase.action'), exact: true });
@@ -33,7 +34,6 @@ export default {
       await dialog.getByLabel(await ui.t('billing.giftCardPurchase.email.recipient'), { exact: true }).fill('friend@example.com');
       await ui.capture('email-dialog');
       await dialog.getByRole('button', { name: await ui.t('billing.giftCardPurchase.email.send'), exact: true }).click();
-      // 同一句话也出现在提示条里；这里等的是卡片列表里的状态行。
       await page.getByRole('listitem').getByText(await ui.t('billing.giftCardPurchase.email.status.sending', { email: 'friend@example.com' }), { exact: true }).waitFor();
       assert.equal(await page.getByRole('dialog').count(), 0);
       await ui.capture('email-sending');
@@ -47,9 +47,21 @@ export default {
       await ui.capture('redeem-confirm');
       return;
     }
+    if (ui.case === 'server-face') {
+      await page.waitForFunction(() => [...document.querySelectorAll('[data-gift-card-face="snow"]')].length > 0);
+      await ui.capture('server-face-list');
+    }
     await buy.click();
     const dialog = page.getByRole('dialog');
     await dialog.getByText(await ui.t('billing.giftCardPurchase.previewLabel'), { exact: true }).waitFor();
+    if (ui.case === 'server-face') {
+      const choices = dialog.getByRole('group', { name: await ui.t('billing.giftCardPurchase.fields.face'), exact: true });
+      assert.equal(await choices.getByRole('button').count(), 5);
+      assert.equal(await choices.getByRole('button').first().getAttribute('aria-pressed'), 'true');
+      await page.waitForFunction(() => document.querySelectorAll('[role="dialog"] [data-gift-card-face="snow"]').length >= 2);
+      await ui.capture('server-face');
+      return;
+    }
     if (ui.case === 'limit') {
       assert.equal(await dialog.getByRole('button', { name: await ui.t('billing.giftCardPurchase.pay'), exact: true }).isDisabled(), true);
       await ui.capture('limit');
@@ -74,6 +86,10 @@ export default {
     await dialog.getByRole('textbox').last().fill('Happy birthday! Use Cindy more, work late less.');
     if (ui.case === 'buy') {
       await ui.capture('buy');
+      const termsLink = dialog.getByRole('link', { name: '《礼品卡购买与使用条款》' })
+        .or(dialog.getByRole('link', { name: 'Gift Card Terms', exact: true }));
+      await termsLink.scrollIntoViewIfNeeded();
+      await ui.capture('terms');
       return;
     }
     await dialog.getByRole('button', { name: await ui.t('billing.giftCardPurchase.pay'), exact: true }).click();

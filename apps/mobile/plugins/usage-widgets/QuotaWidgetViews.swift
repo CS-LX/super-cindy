@@ -1,8 +1,6 @@
 import SwiftUI
 import WidgetKit
 
-/// The Mac panel's glass tube, without motion: widgets are still snapshots. The liquid is teal
-/// while plenty is left and takes the quota color below 30% (yellow) and 10% (red).
 struct TubeView: View {
   let source: WidgetSource
   let width: CGFloat
@@ -16,6 +14,8 @@ struct TubeView: View {
     let wellHeight = height - inset * 2
     let fraction = max(0, min(1, source.fill))
     let liquid = fraction > 0 ? max(3, fraction * wellHeight) : 0
+    let cycleFraction = max(0, min(1, source.cycleFill ?? 0))
+    let cycleHeight = cycleFraction > fraction + 0.01 ? max(liquid + 2, cycleFraction * wellHeight) : 0
     let accented = renderingMode == .accented
     let tint = accented ? nil : WidgetPalette.level(source.level)
     ZStack {
@@ -28,10 +28,34 @@ struct TubeView: View {
           .clipShape(RoundedRectangle(cornerRadius: radius - inset, style: .circular))
           .padding(inset)
       }
+      if !source.reserve && cycleHeight > 0 {
+        let partialCap = cycleFraction < 0.985
+        VStack(spacing: 0) {
+          Spacer(minLength: 0)
+          ZStack(alignment: .top) {
+            Rectangle().fill(WidgetPalette.ink4.opacity(0.28))
+            HatchPattern().stroke(WidgetPalette.ink3.opacity(0.45), lineWidth: 1)
+            if partialCap {
+              Path { path in
+                path.move(to: CGPoint(x: 0, y: 0.5))
+                path.addLine(to: CGPoint(x: width, y: 0.5))
+              }
+              .stroke(WidgetPalette.ink3.opacity(0.75), style: StrokeStyle(lineWidth: 1, dash: [3, 2.5]))
+              .frame(height: 1)
+            }
+          }
+          .frame(height: cycleHeight)
+          .clipShape(UnevenRoundedRectangle(
+            topLeadingRadius: partialCap ? 4 : 0,
+            topTrailingRadius: partialCap ? 4 : 0,
+            style: .circular
+          ))
+        }
+        .clipShape(RoundedRectangle(cornerRadius: radius - inset, style: .circular))
+        .padding(inset)
+      }
       VStack(spacing: 0) {
         Spacer(minLength: 0)
-        // The surface's corners are softly rounded rather than a hard flat edge; the well's
-        // rounded bottom still shapes low levels.
         let surface = min(4, liquid / 2)
         UnevenRoundedRectangle(topLeadingRadius: surface, topTrailingRadius: surface, style: .circular)
           .fill(accented ? WidgetPalette.liquid : (tint ?? WidgetPalette.plenty))
@@ -42,6 +66,23 @@ struct TubeView: View {
       .padding(inset)
       RoundedRectangle(cornerRadius: radius, style: .circular)
         .strokeBorder(source.emphasized ? WidgetPalette.ink2 : WidgetPalette.ink4, lineWidth: source.emphasized ? 1 : 0.5)
+    }
+    .background {
+      let layers = min(2, max(0, (source.accountCount ?? 1) - 1))
+      ForEach((0..<layers).reversed(), id: \.self) { index in
+        let layer = CGFloat(index + 1)
+        RoundedRectangle(cornerRadius: radius, style: .circular)
+          .fill(WidgetPalette.wellBottom)
+          .overlay(RoundedRectangle(cornerRadius: radius, style: .circular)
+            .strokeBorder(WidgetPalette.ink4, lineWidth: 0.8))
+          .scaleEffect(1 - 0.08 * layer)
+          .offset(x: (width < 25 ? 3 : 4) * layer)
+          .clipShape(Path { path in
+            let rect = CGRect(x: 0, y: 0, width: width, height: height)
+            path.addRect(rect.insetBy(dx: -12, dy: 0))
+            path.addRoundedRect(in: rect, cornerSize: CGSize(width: radius, height: radius))
+          }, style: FillStyle(eoFill: true))
+      }
     }
     .background(alignment: .bottom) {
       if let tint, fraction > 0 {
@@ -71,8 +112,6 @@ struct HatchPattern: Shape {
   }
 }
 
-/// Number above the tube: Credits stack below the digits; % stays on the baseline. It keeps its
-/// ink at every level; the liquid alone carries the quota color.
 struct SourceValue: View {
   let source: WidgetSource
   let size: CGFloat
@@ -110,8 +149,6 @@ struct SourceValue: View {
   }
 }
 
-/// Reset time under a tube. It colors only when quota will go unused at the reset
-/// (`WidgetFormat.resetLevel`); tinted screens lose the color, so a dot marks it there.
 struct SourceWhen: View {
   let text: String
   let level: String
@@ -130,7 +167,7 @@ struct SourceWhen: View {
         .lineLimit(1)
         .truncationMode(.tail)
     }
-    .foregroundStyle((accented ? nil : WidgetPalette.level(level)) ?? WidgetPalette.ink2)
+    .foregroundStyle((accented ? nil : WidgetPalette.when(level)) ?? WidgetPalette.ink2)
   }
 }
 
@@ -143,11 +180,16 @@ struct SourceColumn: View {
   let unitSize: CGFloat
   var nameSize: CGFloat = 10.5
   var whenSize: CGFloat = 10
-  /// Logo above the name (Mac layout) instead of beside it.
   var stacked = false
   var coarseWhen = false
-  // Shared by the row so reserve and percentage tubes keep the same top edge.
   var creditHeader = false
+
+  @ViewBuilder private var count: some View {
+    if let label = source.countLabel {
+      Text(label).font(.system(size: 10, weight: .medium)).monospacedDigit()
+        .foregroundStyle(WidgetPalette.ink2).lineLimit(1).minimumScaleFactor(0.75).layoutPriority(1)
+    }
+  }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -158,13 +200,18 @@ struct SourceColumn: View {
       Group {
         if stacked {
           VStack(spacing: 4) {
-            LogoMark(source: source, size: nameSize + 1.5).foregroundStyle(WidgetPalette.ink)
-            Text(source.name).lineLimit(1).truncationMode(.tail)
+            HStack(spacing: 2) {
+              LogoMark(source: source, size: nameSize + 1.5).foregroundStyle(WidgetPalette.ink)
+              count
+            }
+            Text(source.name).lineLimit(1).minimumScaleFactor(0.75).truncationMode(.tail)
+              .frame(height: nameSize + 2)
           }
         } else {
           HStack(spacing: 3) {
             LogoMark(source: source, size: 10).foregroundStyle(WidgetPalette.ink)
-            Text(source.name).lineLimit(1).truncationMode(.tail)
+            Text(source.name).lineLimit(1).minimumScaleFactor(0.8).truncationMode(.tail)
+            count
           }
         }
       }
@@ -178,7 +225,6 @@ struct SourceColumn: View {
   }
 }
 
-/// Orange "updated 7 hours ago" line, shown only when the readings are old.
 struct StaleLine: View {
   let text: String
   var body: some View {
@@ -209,7 +255,6 @@ struct EmptyStateView: View {
 struct QuotaWidgetView: View {
   let state: WidgetState
   let now: Date
-  /// Leading sources the edit sheet placed first; the small size keeps them as placed.
   var pinnedCount = 0
   @Environment(\.widgetFamily) private var family
 
@@ -240,7 +285,6 @@ struct QuotaWidgetView: View {
   private func content(_ sources: [WidgetSource], format: WidgetFormat) -> some View {
     switch family {
     case .systemSmall:
-      // Accounts placed first, then subscriptions; the Cindy balance is not a subscription.
       let rest = Array(sources.dropFirst(pinnedCount))
       let subscriptions = rest.filter { $0.kind == "subscription" }
       let list = Array((sources.prefix(pinnedCount) + (subscriptions.isEmpty ? rest : subscriptions)).prefix(4))
@@ -277,14 +321,16 @@ struct QuotaWidgetView: View {
       .padding(EdgeInsets(top: 16, leading: 14, bottom: 14, trailing: 14))
     default:
       let list = Array(sources.prefix(6))
+      let stacked = list.count > 4 && list.contains { $0.countLabel != nil }
       let stale = format.staleLabel(minimumHours: 6)
       VStack(spacing: 0) {
         if let stale { StaleLine(text: stale).padding(.horizontal, 4).padding(.bottom, 4) }
         Spacer(minLength: 0)
         HStack(alignment: .top, spacing: 0) {
           ForEach(list) { source in
-            SourceColumn(source: source, format: format, tubeWidth: 28, tubeHeight: stale == nil ? 72 : 54,
-                         valueSize: 18, unitSize: 11, creditHeader: list.contains { $0.reserve && $0.value != nil && $0.unit != nil })
+            SourceColumn(source: source, format: format, tubeWidth: 28,
+                         tubeHeight: (stale == nil ? 72 : 54) - (stacked ? 20 : 0),
+                         valueSize: 18, unitSize: 11, stacked: stacked, creditHeader: list.contains { $0.reserve && $0.value != nil && $0.unit != nil })
           }
         }
       }
@@ -293,7 +339,6 @@ struct QuotaWidgetView: View {
   }
 }
 
-/// "Last 30 days · All devices" total with the stacked area chart, as on the Mac panel.
 struct MonthCard: View {
   let snapshot: WidgetSnapshot?
   let format: WidgetFormat

@@ -42,7 +42,9 @@ function makeQueue(kind: string) {
     entry('second', '把桌面版的交互对齐，保留图片、附件和引用。'),
   ];
   if (kind === 'empty' || kind === 'delivered') return [];
-  if (kind === 'single') return q.slice(0, 1);
+  if (kind === 'single' || kind === 'cleanup-failure' || kind === 'codex-metadata-stale')
+    return q.slice(0, 1);
+  if (kind === 'remote-account') return [{ ...q[0], waitingForRemoteAccount: true }];
   if (kind === 'many')
     return Array.from({ length: 6 }, (_, i) =>
       entry(
@@ -179,7 +181,6 @@ function Fixture({ kind }: { kind: string }) {
             />
           ))}
         </div>
-        {/* The two inline status rows use the exact task-page composition; the runtime is not mounted. */}
         {paused && (
           <div className="flex items-center justify-between gap-2 py-2 text-12 text-[var(--text-secondary)]">
             <span>{t('newChat.pendingQueue.pausedFooter')}</span>
@@ -200,6 +201,24 @@ function Fixture({ kind }: { kind: string }) {
             <Spinner size={14} />
             {t('newChat.pendingQueue.stopping')}
           </div>
+        )}
+        {kind === 'cleanup-failure' && (
+          <ErrorBanner
+            error="Codex runtime cleanup failed: app-server exit was not confirmed after SIGKILL"
+            agentKind="codex"
+            queuedSendRecovery
+            retryText="先核对手机版的消息排队逻辑。"
+            onRetry={noop}
+          />
+        )}
+        {kind === 'codex-metadata-stale' && (
+          <ErrorBanner
+            error="LAZY_CREATE_FAILED: Codex native fallback metadata changed; update the bundled compatibility descriptor"
+            agentKind="codex"
+            queuedSendRecovery
+            retryText="先核对手机版的消息排队逻辑。"
+            onRetry={noop}
+          />
         )}
         {kind === 'error' && (
           <ErrorBanner
@@ -228,8 +247,9 @@ function Fixture({ kind }: { kind: string }) {
             retryText="original message"
           />
         )}
-        {kind === 'credential' && (
-          <CredentialSwitchWaitBanner blockedBySessionIds={[]} onCancel={noop} />
+        {(kind === 'credential' || kind === 'own-credential') && (
+          <CredentialSwitchWaitBanner sessionId="queue-gallery"
+            blockedBySessionIds={kind === 'own-credential' ? ['queue-gallery'] : []} onCancel={noop} />
         )}
       </div>
       <div className="mx-auto w-full max-w-[880px] shrink-0 px-6 pb-5 pt-3">
@@ -266,6 +286,13 @@ void mountPage({
   route: '/sessions/queue-gallery',
   host: {
     maker: {
+      codexRuntimeRouteGet: async () => ({ authInjection: 'env-key' }),
+      onCodexRuntimeRouteChanged: subscription('codexRuntimeRouteChanged'),
+      auth: {
+        getState: async () => ({ authenticated: false }),
+        onStateChanged: subscription('authStateChanged'),
+        onLoginProgress: subscription('loginProgress'),
+      },
       onDesktopCommandTriggered: subscription('desktop-command'),
       onSessionCredentialSwitchApplied: subscription('credential-applied'),
       onSessionCredentialSwitchFailed: subscription('credential-failed'),
@@ -289,7 +316,7 @@ void mountPage({
       getDevices: async () => [],
       listDevices: async () => [],
     },
-    ghosts: { listSync: () => ({ ghosts: [] }) },
+    ghosts: { listSync: () => ({ ghosts: [] }), onChanged: subscription('ghostsChanged') },
   },
   render: (ctx) => <Fixture kind={ctx.case} />,
 });

@@ -111,30 +111,32 @@ def main() -> None:
         raise SystemExit("Pass --font with a CJK bold TrueType/OpenType font.")
 
     # Existing IDs, names and asset URLs stay stable so saved preferences still resolve.
-    for path in [DESKTOP / "resources/companion-preset-avatars/cindy.png", ART / "bot-presets/cindy.png", MOBILE / "bot-presets/cindy.png"]:
+    for path in [DESKTOP / "resources/companion-preset-avatars/cindy.png", ART / "bot-presets/cindy.png", MOBILE / "bot-presets/cindy.webp"]:
         replace(path, "naiwa-laugh")
     for name, character in [("dash", "naidan"), ("lizi", "nailong")]:
         replace(DESKTOP / f"resources/legacy-teammate-avatars/{name}.png", character)
-        replace(MOBILE / f"bot-presets/{name}.png", character)
+        replace(MOBILE / f"bot-presets/{name}.webp", character)
 
     for path in [ART / "cindy-avatar-account.png", ART / "cindy-avatar-lockup.png", ART / "head-image-dark.png", ART / "head-image-light.png"]:
         replace(path, "naiwa-laugh")
     for path in [ART / "cindy-share-character.jpg", MOBILE / "share/cindy-share-character.jpg"]:
         replace(path, "naiwa-stance")
 
-    gallery = Image.new("RGB", (1024, 1024), "white")
+    cell_size = 314
+    gallery = Image.new("RGB", (cell_size * 5, cell_size * 5), "white")
     mobile_portraits = []
-    for index, name in enumerate(GALLERY):
+    for name in ["naiwa-laugh"] + [GALLERY[i % len(GALLERY)] for i in range(25)]:
         portrait = fit(name, (256, 256))
-        gallery.paste(portrait, ((index % 4) * 256, (index // 4) * 256))
-        # Mobile's existing gallery is an array of base64 JPEG payloads.
         jpeg = io.BytesIO()
-        portrait.save(jpeg, format="JPEG", quality=95, subsampling=0)
+        portrait.save(jpeg, format="JPEG", quality=92, subsampling=0)
         mobile_portraits.append(base64.b64encode(jpeg.getvalue()).decode("ascii"))
-    save(gallery, DESKTOP / "resources/teammate-portrait-gallery.png", ", ".join(GALLERY))
+    for index in range(25):
+        name = GALLERY[index % len(GALLERY)]
+        gallery.paste(fit(name, (cell_size, cell_size)), ((index % 5) * cell_size, (index // 5) * cell_size))
+    save(gallery, DESKTOP / "resources/teammate-portrait-gallery.png", ", ".join(GALLERY) + " (5x5 grid)")
     path = MOBILE / "bot-presets/portrait-gallery.json"
     path.write_text(json.dumps(mobile_portraits, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
-    record(path, ", ".join(GALLERY))
+    record(path, "naiwa-laugh + " + ", ".join(GALLERY) + " (26 portraits)")
 
     # Bundled package avatars have a byte-integrity contract; update only their art metadata/hash.
     for index, path in enumerate(sorted((DESKTOP / "resources/bot-packages").glob("*/*/assets/avatar.webp"))):
@@ -189,7 +191,9 @@ def main() -> None:
         'export const CINDY_MARK_TRANSFORM = "";\n'
         f'export const CINDY_MARK_PATH = "{vector}";\n'
         'export const CINDY_MARK_EARRING_PATH = "";\n'
-        'export const CINDY_MARK_EARRING_COLOR = "currentColor";\n',
+        'export const CINDY_MARK_EARRING_COLOR = "currentColor";\n\n'
+        'export const BRAND_ARROW_PATH =\n'
+        '  "M19 10.7224V13.2775L7 22V15.1088L11.2366 11.9974L7 8.8859V2L19 10.7224Z";\n',
         encoding="utf-8", newline="\n",
     )
     widget = ROOT / "apps/mobile/plugins/usage-widgets/Assets.xcassets/logo-cindy.imageset/logo-cindy.svg"
@@ -208,13 +212,13 @@ def main() -> None:
     for path in [DESKTOP / "resources/macicon.jpg", DESKTOP / "resources/bgicon.jpg", MOBILE / "update/app-icon.jpg"]:
         replace(path, "naidan")
 
-    for path in [ART / "login/hero.png", ART / "login/hero@2x.png", ART / "splash/illustration.webp"]:
+    for path in [ART / "login/hero.webp", ART / "login/hero@2x.webp", ART / "splash/illustration.webp"]:
         replace(path, "naiwa-belly-laugh")
-    for path in (MOBILE / "login").glob("*hero*.png"):
+    for path in (MOBILE / "login").glob("*hero*.webp"):
         replace(path, "naiwa-belly-laugh")
     for path in (MOBILE / "splash").glob("*illustration*.webp"):
         replace(path, "naiwa-belly-laugh")
-    for path in (ART / "login/chibi").glob("*.png"):
+    for path in (ART / "login/chibi").glob("*.webp"):
         name = "naiwa-surprised" if "failure" in path.name else "naiwa-laugh" if "success" in path.name else "naiwa-thinking"
         replace(path, name)
 

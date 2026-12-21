@@ -1,25 +1,24 @@
-/**
- * 非 XD 渠道的参考报价投影。
- *
- * 数据只来自公共 Model Registry 与用户覆盖，用于 BYOK / 订阅价值估算。Cindy AI
- * Gateway 的模型与售价由 modelPricing.ts 独占维护，本模块显式拒绝 XD 数据。
- *
- * Shared by Desktop and the Node Host. Moved verbatim from referenceModelPricing.ts, which keeps
- * the Desktop window broadcast (broadcastReferenceModelPricing) and re-exports this module.
- */
-
-import type { AgentKind, Catalog } from '@cindy/model-providers';
+import type { AgentKind, Catalog, Provider } from '@cindy/model-providers';
 
 import {
   getModelPriceQuote,
+  modelCostQuote,
   modelPricingKey,
   registryPricingCatalog,
+  providerReferencePriceQuote as registryQuoteForModel,
   subscriptionDirectPriceQuote,
 } from '../../shared/modelPriceQuote.js';
 import type { ModelPriceQuote, ModelPricingCatalog } from '../../shared/regionalMoney.js';
+import { resolveSubscriptionPlanPreset } from '../../shared/subscriptionPlanRoute.js';
 import { getByokPricing } from '../model-access/byokPricing.js';
 import { getActiveCatalog } from '../maker-host/active-catalog.js';
-import { accountReferencePriceQuote as providerReferencePriceQuote } from './accountReferencePrice.js';
+import {
+  accountReferencePriceQuote as providerReferencePriceQuote,
+  blocksStaticModelCostFallback,
+  matchesTariffEndpoint,
+  providerRegistryTariffEndedAt,
+  providerSnapshotReferencePriceQuote,
+} from './accountReferencePrice.js';
 import {
   applyModelPriceOverrides,
   mergeStoredModelPriceOverride,
@@ -31,17 +30,52 @@ export { readModelPriceOverridesSnapshot } from './modelPriceOverrideStore.js';
 
 export const REFERENCE_MODEL_PRICING_CHANGED_CHANNEL = 'usage:reference-model-pricing-changed';
 
-/**
- * Catalog 刷新只重建非 XD 参考价；registryPricingCatalog 本身也会过滤 XD route。
- *
- * `at` 按那一天生效的注册表价目解析(历史用量估价)，与今天的目录同一套取价规则；连接自带的价格
- * 与 BYOK 价格不带生效期，照常加入。批量按天取价的调用方传同一份 `overrides` 快照。
- */
+function historicalAccountPrices(
+  provider: Provider, catalog: Catalog, publicPrices: Record<string, ModelPriceQuote> | undefined,
+  at: string | Date | undefined,
+): Record<string, ModelPriceQuote> {
+  const prices: Record<string, ModelPriceQuote> = Object.create(null);
+  if (!publicPrices) return prices;
+  const preset = catalog.presets?.find(candidate => candidate.id === provider.id);
+  if (!preset) return prices;
+  const engines = Object.entries(provider.routing);
+  const official = engines.flatMap(([engine, routing]) => {
+    const agent = engine as AgentKind;
+    const runtime = preset.runtimes[agent];
+    if (!runtime || routing.disabled) return [];
+    const defaultWire = agent === 'pi' ? 'openai-chat' : agent === 'codex' ? 'openai-responses' : 'anthropic-messages';
+    const matches = (url: string, wire: typeof runtime.wireProtocol, path: string | undefined) =>
+      matchesTariffEndpoint(
+        { baseUrl: routing.upstream, wireProtocol: routing.wireProtocol ?? defaultWire, requestPath: routing.requestPath },
+        { baseUrl: url, wireProtocol: wire ?? defaultWire, requestPath: path },
+      );
+    const defaultRoute = matches(runtime.baseUrl, runtime.wireProtocol, runtime.requestPath);
+    const nativeModels = defaultRoute ? undefined : new Set(runtime.models
+      .filter(model => model.route && matches(model.route.baseUrl, model.route.wireProtocol ?? runtime.wireProtocol, model.route.requestPath))
+      .map(model => model.id));
+    if (nativeModels?.size === 0) return [];
+    return [{ agent, nativeModels, current: new Set(provider.models[agent]?.map(model => model.id)) }];
+  });
+  if (!official.length) return prices;
+  for (const [modelId, publicQuote] of Object.entries(publicPrices)) {
+    let quoted = 0;
+    for (const { agent, nativeModels, current } of official) {
+      if (current.has(modelId) || (nativeModels && !nativeModels.has(modelId))) continue;
+      const quote = registryQuoteForModel(provider.id, modelId, catalog.modelRegistry, { agent, at });
+      if (quote) {
+        prices[modelPricingKey(modelId, agent)] = quote;
+        quoted++;
+      }
+    }
+    if (quoted === engines.length) prices[modelId] = publicQuote;
+  }
+  return prices;
+}
+
 export function getReferenceModelPricing(
   options: {
     at?: string | Date;
     overrides?: ModelPriceOverridesSnapshot;
-    /** Providers to quote per model; defaults to the active catalog's. */
     providers?: Catalog['providers'];
   } = {},
 ): ModelPricingCatalog {
@@ -50,39 +84,76 @@ export function getReferenceModelPricing(
   const registry = catalog.modelRegistry;
   const pricing = registryPricingCatalog(registry, at);
   for (const provider of options.providers ?? catalog.providers) {
-    // Connection-local prices belong to this account and engine, including OAuth
-    // discovery quotes. Publishing only Registry routes dropped them all.
-    if (provider.source === 'user' && provider.id !== 'xd') {
+    if (provider.id === 'xd') continue;
+    if (provider.source === 'user') {
+      if (provider.auth.method === 'apiKey') {
+        const publicPrices = Object.hasOwn(pricing, provider.id) ? pricing[provider.id] : undefined;
+        pricing[provider.id] = historicalAccountPrices(provider, catalog, publicPrices, at);
+      }
+      const nativeOAuth = provider.auth?.method === 'oauth' && Boolean(provider.auth.native);
       for (const [agent, models] of Object.entries(provider.models)) {
+        const agentKind = agent as AgentKind;
         for (const model of models ?? []) {
-          const cost = model.cost;
-          if (cost?.input === undefined || cost.output === undefined) continue;
-          if (![cost.input, cost.output].every(value => Number.isFinite(value) && value >= 0)) continue;
-          (pricing[provider.id] ??= {})[modelPricingKey(model.id, agent as AgentKind)] = {
-            providerId: provider.id, modelId: model.id, currency: 'USD',
-            source: 'provider-reference', approximate: true,
-            inputPerMtok: cost.input, outputPerMtok: cost.output,
-            ...(cost.cacheRead !== undefined ? { cacheReadPerMtok: cost.cacheRead } : {}),
-            ...(cost.cacheWrite !== undefined ? { cacheCreatePerMtok: cost.cacheWrite } : {}),
-          };
+          const subscriptionPlan = resolveSubscriptionPlanPreset(provider, agentKind, model, catalog);
+          const registryQuote = providerSnapshotReferencePriceQuote(
+            provider,
+            model.id,
+            registry,
+            {
+              agent: agentKind,
+              at,
+              model,
+              subscriptionPlan,
+              hasSubscriptionPlan: true,
+              ...(nativeOAuth ? { officialOnly: true } : {}),
+            },
+          );
+          if (registryQuote) {
+            (pricing[provider.id] ??= {})[modelPricingKey(model.id, agentKind)] = registryQuote;
+            continue;
+          }
+          if (
+            !registryQuote &&
+            (blocksStaticModelCostFallback(
+              provider,
+              model,
+              registry,
+              agentKind,
+              at,
+              subscriptionPlan !== undefined,
+            ) ||
+              providerRegistryTariffEndedAt(provider, provider.id, model.id, registry, at, agentKind))
+          ) {
+            continue;
+          }
+          const localQuote = modelCostQuote(provider.id, model);
+          if (localQuote) {
+            (pricing[provider.id] ??= {})[modelPricingKey(model.id, agentKind)] = localQuote;
+          }
         }
       }
+      continue;
     }
     if (provider.auth?.method !== 'oauth' || !provider.auth.native) continue;
     for (const [agent, models] of Object.entries(provider.models)) {
+      const agentKind = agent as AgentKind;
       for (const model of models ?? []) {
-        const quote = providerReferencePriceQuote(provider.id, model.id, registry, { agent: agent as AgentKind, at, officialOnly: true });
-        if (quote) (pricing[provider.id] ??= {})[modelPricingKey(model.id, agent as AgentKind)] = quote;
+        const quote = providerSnapshotReferencePriceQuote(provider, model.id, registry, {
+          agent: agentKind,
+          at,
+          officialOnly: true,
+          model,
+        });
+        if (quote) (pricing[provider.id] ??= {})[modelPricingKey(model.id, agentKind)] = quote;
       }
     }
   }
   return {
-    ...applyModelPriceOverrides(pricing, registry, undefined, { at, entries: options.overrides }),
+    ...applyModelPriceOverrides(pricing, registry, { at, entries: options.overrides }),
     ...getByokPricing(),
   };
 }
 
-/** 按显式来源估算 Codex 订阅轮价值，不读取 XD Gateway 报价。 */
 export function getCodexProviderSubscriptionValuePrice(
   providerId: string,
   modelId: string,
